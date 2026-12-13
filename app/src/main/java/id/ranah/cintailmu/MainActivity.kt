@@ -237,6 +237,7 @@ private fun TeacherScreen(
     var submissions by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var teacherMaterials by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var teacherQuestions by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var editQuestionId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         db.collection("pengumpulan").addSnapshotListener { snap, _ ->
@@ -312,14 +313,16 @@ private fun TeacherScreen(
                 Button(onClick = {
                     if (questionTitle.isBlank() || question.isBlank() || listOf(optionA, optionB, optionC, optionD).any { it.isBlank() } || answer !in listOf("A", "B", "C", "D")) status = "Lengkapi soal dan kunci jawaban."
                     else {
-                        db.collection("soal").add(mapOf("judul" to questionTitle, "kelas" to "2", "mapel" to subject,
+                        val data = mapOf("judul" to questionTitle, "kelas" to "2", "mapel" to subject,
                             "pertanyaan" to question, "pilihanA" to optionA, "pilihanB" to optionB,
-                            "pilihanC" to optionC, "pilihanD" to optionD, "kunciJawaban" to answer,
-                            "createdAt" to FieldValue.serverTimestamp()))
-                            .addOnSuccessListener { status = "Soal berhasil diterbitkan."; questionTitle = ""; question = ""; optionA = ""; optionB = ""; optionC = ""; optionD = ""; answer = "" }
+                            "pilihanC" to optionC, "pilihanD" to optionD, "kunciJawaban" to answer)
+                        val existingId = editQuestionId
+                        val saveTask = if (existingId == null) db.collection("soal").add(data)
+                            else db.collection("soal").document(existingId).set(data, com.google.firebase.firestore.SetOptions.merge())
+                        saveTask.addOnSuccessListener { status = if (existingId == null) "Soal berhasil diterbitkan." else "Soal berhasil diperbarui."; editQuestionId = null; questionTitle = ""; question = ""; optionA = ""; optionB = ""; optionC = ""; optionD = ""; answer = "" }
                             .addOnFailureListener { status = "Gagal menyimpan soal: ${it.localizedMessage}" }
                     }
-                }, modifier = Modifier.fillMaxWidth()) { Text("Terbitkan soal") }
+                }, modifier = Modifier.fillMaxWidth()) { Text(if (editQuestionId == null) "Terbitkan soal" else "Simpan perubahan soal") }
             }
         }
         item {
@@ -351,6 +354,7 @@ private fun TeacherScreen(
                             Text(q["mapel"]?.toString() ?: "", color = Color.Gray, fontSize = 12.sp)
                         }
                         TextButton(onClick = {
+                            editQuestionId = q["_id"]?.toString()
                             questionTitle = q["judul"]?.toString().orEmpty()
                             question = q["pertanyaan"]?.toString().orEmpty()
                             optionA = q["pilihanA"]?.toString().orEmpty()
@@ -359,7 +363,7 @@ private fun TeacherScreen(
                             optionD = q["pilihanD"]?.toString().orEmpty()
                             answer = q["kunciJawaban"]?.toString().orEmpty()
                             subject = q["mapel"]?.toString() ?: subjects.first()
-                            status = "Data soal dimuat ke formulir. Simpan sebagai soal baru setelah diedit."
+                            status = "Soal dimuat. Edit isian lalu tekan Simpan perubahan soal."
                         }) { Text("Muat/Edit") }
                         TextButton(onClick = {
                             val qid = q["_id"]?.toString() ?: return@TextButton
