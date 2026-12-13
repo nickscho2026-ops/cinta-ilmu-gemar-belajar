@@ -323,6 +323,7 @@ private fun TeacherScreen(
                     Text(item["judulSoal"]?.toString() ?: "Tugas")
                     Text("Jawaban: ${item["jawaban"] ?: "-"}")
                     Text("Nilai: ${item["nilai"] ?: "Menunggu"}", color = Blue, fontWeight = FontWeight.Bold)
+                    Text("Bintang: ⭐ ${item["bintang"] ?: 0}")
                 }
             }
         }
@@ -338,8 +339,15 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, stude
     var questions by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var selectedAnswers by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var status by remember { mutableStateOf("") }
+    var earnedStars by remember { mutableIntStateOf(0) }
+    var completedTasks by remember { mutableIntStateOf(0) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(uid) {
+        db.collection("pengumpulan").whereEqualTo("siswaUid", uid).addSnapshotListener { snap, _ ->
+            val rows = snap?.documents.orEmpty()
+            completedTasks = rows.size
+            earnedStars = rows.sumOf { (it.getLong("bintang") ?: 0L).toInt() }
+        }
         db.collection("materi").addSnapshotListener { snap, _ ->
             materials = snap?.documents?.map { it.data.orEmpty() + ("_id" to it.id) } ?: emptyList()
         }
@@ -350,6 +358,20 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, stude
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { HeaderCard("Hai, $studentName! 👋", "Selamat datang di dunia ilmu. Yuk, jelajahi dan temukan hal baru! 🌟") }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Sunshine), shape = RoundedCornerShape(20.dp)) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("⭐ $earnedStars", color = Navy, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Bintang terkumpul", color = Navy, fontSize = 12.sp)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("📝 $completedTasks", color = Navy, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("Tugas dikirim", color = Navy, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
         item { Text("📚 Materi Petualangan", color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp) }
         if (materials.isEmpty()) item { Text("Belum ada materi. Tunggu guru mengunggah materi.", color = Color.Gray) }
         items(materials) { material ->
@@ -398,6 +420,7 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, stude
                             db.collection("pengumpulan").document("${qid}_$uid").set(
                                 mapOf("soalId" to qid, "judulSoal" to q["judul"], "namaSiswa" to studentName,
                                     "siswaUid" to uid, "jawaban" to selected, "nilai" to if (correct) 100 else 0,
+                                    "bintang" to if (correct) 3 else 0,
                                     "benar" to correct, "submittedAt" to FieldValue.serverTimestamp())
                             ).addOnSuccessListener { status = "Jawaban berhasil dikirim. Nilai: ${if (correct) 100 else 0}" }
                                 .addOnFailureListener { status = "Gagal mengirim jawaban: ${it.localizedMessage}" }
