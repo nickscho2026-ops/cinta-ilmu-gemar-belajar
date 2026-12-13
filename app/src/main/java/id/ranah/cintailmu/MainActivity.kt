@@ -282,7 +282,7 @@ private fun TeacherScreen(
                                 mapOf("judul" to title.trim(), "kelas" to "2", "mapel" to subject,
                                     "semester" to semester, "fileUrl" to url.toString(),
                                     "fileName" to (uri.lastPathSegment ?: "materi"),
-                                    "mimeType" to (contentResolver.getType(uri) ?: "application/octet-stream"),
+                                    "mimeType" to (context.contentResolver.getType(uri) ?: "application/octet-stream"),
                                     "createdAt" to FieldValue.serverTimestamp())
                             ).addOnSuccessListener { status = "Materi berhasil diunggah."; title = ""; pickedUri = null }
                                 .addOnFailureListener { status = "Gagal menyimpan materi: ${it.localizedMessage}" }
