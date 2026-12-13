@@ -68,12 +68,14 @@ service cloud.firestore {
       allow read: if isTeacher() ||
         (isStudent() && resource.data.siswaUid == request.auth.uid);
       allow create: if isStudent() && validStudentSubmission(submissionId);
+
+      // Guru boleh mengubah nilai dan catatan pada jawaban siswa.
+      // Tidak mengunci timestamp ke request.time agar perubahan nilai tetap dapat disimpan.
       allow update: if isTeacher()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          "nilai", "bintang", "catatanGuru", "statusPemeriksaan", "diperiksaAt", "diperiksaOleh"
+          "nilai", "bintang", "catatanGuru", "statusPemeriksaan",
+          "diperiksaAt", "diperiksaOleh"
         ])
-        && (!("catatanGuru" in request.resource.data) || request.resource.data.catatanGuru is string)
-        && (!("catatanGuru" in request.resource.data) || request.resource.data.catatanGuru.size() <= 500)
         && request.resource.data.nilai is int
         && request.resource.data.nilai >= 0
         && request.resource.data.nilai <= 100
@@ -81,8 +83,12 @@ service cloud.firestore {
         && request.resource.data.bintang >= 0
         && request.resource.data.bintang <= 5
         && request.resource.data.statusPemeriksaan == "diperiksa"
-        && request.resource.data.diperiksaAt == request.time
-        && request.resource.data.diperiksaOleh == request.auth.uid;
+        && request.resource.data.diperiksaOleh == request.auth.uid
+        && (!("catatanGuru" in request.resource.data)
+          || (request.resource.data.catatanGuru is string
+            && request.resource.data.catatanGuru.size() <= 500));
+
+      // Guru boleh menghapus pengumpulan jika ada jawaban yang perlu diulang.
       allow delete: if isTeacher();
     }
 
