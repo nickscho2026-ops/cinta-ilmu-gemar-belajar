@@ -269,8 +269,8 @@ private fun TeacherScreen(
     val reportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         if (uri != null) {
             try {
-                createLearningReport(context, uri, submissions)
-                status = "Laporan PDF berhasil dibuat."
+                createLearningReport(context, uri, submissions, teacherQuestions)
+                status = "Laporan PDF lengkap berhasil dibuat."
             } catch (e: Exception) { status = "Gagal membuat PDF: ${e.localizedMessage}" }
         }
     }
@@ -821,34 +821,72 @@ private fun HeaderCard(title: String, subtitle: String) {
     }
 }
 
-private fun createLearningReport(context: android.content.Context, uri: Uri, rows: List<Map<String, Any>>) {
+private fun createLearningReport(
+    context: android.content.Context,
+    uri: Uri,
+    rows: List<Map<String, Any>>,
+    questions: List<Map<String, Any>>
+) {
     val pdf = PdfDocument()
-    val paint = Paint().apply { textSize = 11f; isAntiAlias = true }
+    val paint = Paint().apply { textSize = 10.5f; isAntiAlias = true; color = android.graphics.Color.rgb(35, 55, 80) }
+    val headingPaint = Paint().apply { textSize = 15f; isAntiAlias = true; isFakeBoldText = true; color = android.graphics.Color.rgb(24, 52, 91) }
+    val sectionPaint = Paint().apply { textSize = 12f; isAntiAlias = true; isFakeBoldText = true; color = android.graphics.Color.rgb(52, 120, 229) }
     var pageNumber = 1
     var page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNumber).create())
     var y = 48f
-    fun writeLine(value: String, heading: Boolean = false) {
-        if (y > 790f) {
-            pdf.finishPage(page)
-            pageNumber++
-            page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNumber).create())
-            y = 48f
-        }
-        paint.textSize = if (heading) 16f else 11f
-        paint.isFakeBoldText = heading
-        page.canvas.drawText(value.take(88), 40f, y, paint)
-        y += if (heading) 28f else 20f
+    fun nextPage() {
+        pdf.finishPage(page)
+        pageNumber++
+        page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNumber).create())
+        y = 48f
     }
+    fun writeLine(value: String, style: Paint = paint, lineHeight: Float = 18f) {
+        val words = value.split(Regex("\\s+"))
+        var line = ""
+        words.forEach { word ->
+            val candidate = if (line.isEmpty()) word else "$line $word"
+            if (style.measureText(candidate) > 515f && line.isNotEmpty()) {
+                if (y > 790f) nextPage()
+                page.canvas.drawText(line, 40f, y, style)
+                y += lineHeight
+                line = word
+            } else line = candidate
+        }
+        if (line.isNotEmpty()) {
+            if (y > 790f) nextPage()
+            page.canvas.drawText(line, 40f, y, style)
+            y += lineHeight
+        }
+    }
+    val subjectByQuestion = questions.associate {
+        it["_id"]?.toString().orEmpty() to it["mapel"]?.toString().orEmpty()
+    }
+    fun score(row: Map<String, Any>) = (row["nilai"] as? Number)?.toInt() ?: 0
+    fun stars(row: Map<String, Any>) = (row["bintang"] as? Number)?.toInt() ?: 0
     try {
-        writeLine("LAPORAN HASIL BELAJAR - CINTA ILMU", true)
-        writeLine("Kelas 2 SD | Rekap pengumpulan tugas")
+        writeLine("LAPORAN HASIL BELAJAR - CINTA ILMU", headingPaint, 25f)
+        writeLine("Kelas 2 SD • Rekap pengumpulan tugas")
         writeLine("Jumlah pengumpulan: ${rows.size}")
+        y += 10f
+        writeLine("REKAP PER MATA PELAJARAN", sectionPaint, 20f)
+        subjects.forEach { subjectName ->
+            val subjectRows = rows.filter { subjectByQuestion[it["soalId"]?.toString().orEmpty()] == subjectName }
+            val average = if (subjectRows.isEmpty()) 0 else subjectRows.map(::score).average().toInt()
+            writeLine("$subjectName: ${subjectRows.size} jawaban • rata-rata $average • ${subjectRows.sumOf(::stars)} bintang")
+        }
         y += 12f
+        writeLine("RINCIAN JAWABAN SISWA", sectionPaint, 20f)
         rows.forEachIndexed { index, row ->
-            writeLine("${index + 1}. ${row["namaSiswa"] ?: "Siswa"} - ${row["judulSoal"] ?: "Tugas"}", true)
-            writeLine("Jawaban: ${row["jawaban"] ?: "-"} | Nilai: ${row["nilai"] ?: "-"} | Bintang: ${row["bintang"] ?: 0}")
+            val subjectName = subjectByQuestion[row["soalId"]?.toString().orEmpty()].ifBlank { "Belum diketahui" }
+            writeLine("${index + 1}. ${row["namaSiswa"] ?: "Siswa"} • ${row["judulSoal"] ?: "Tugas"}", sectionPaint)
+            writeLine("Mapel: $subjectName")
+            writeLine("Jawaban: ${row["jawaban"] ?: "-"} • Nilai: ${row["nilai"] ?: "-"} • Bintang: ${stars(row)}")
+            y += 6f
         }
         pdf.finishPage(page)
         context.contentResolver.openOutputStream(uri)?.use { pdf.writeTo(it) }
-    } finally { pdf.close() }
+            ?: throw IllegalStateException("File laporan tidak dapat disimpan.")
+    } finally {
+        pdf.close()
+    }
 }
