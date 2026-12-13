@@ -563,10 +563,8 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
                         if (selected == null) status = "Pilih jawaban terlebih dahulu."
                         else {
                             functions.getHttpsCallable("submitAnswer").call(mapOf("questionId" to qid, "answer" to selected))
-                                .addOnSuccessListener { result ->
-                                    val data = result.data as? Map<*, *>
-                                    val score = (data?.get("score") as? Number)?.toInt() ?: 0
-                                    status = "Jawaban berhasil dikirim. Nilai: $score"
+                                .addOnSuccessListener {
+                                    status = "Jawaban berhasil dikirim! Guru dapat melihat hasilnya. ⭐"
                                 }
                                 .addOnFailureListener { status = "Gagal mengirim jawaban: ${it.localizedMessage}" }
                         }
