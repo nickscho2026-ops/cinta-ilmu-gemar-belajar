@@ -56,3 +56,40 @@ exports.submitAnswer = onCall({ region: "asia-southeast2", enforceAppCheck: fals
 
   return { score, stars, correct };
 });
+
+
+exports.gradeSubmission = onCall({ region: "asia-southeast2", enforceAppCheck: false }, async (request) => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Silakan login sebagai guru.");
+  }
+
+  const uid = request.auth.uid;
+  const submissionId = String(request.data?.submissionId || "").trim();
+  const score = Number(request.data?.score);
+
+  if (!submissionId || submissionId.length > 300 || !Number.isInteger(score) || score < 0 || score > 100) {
+    throw new HttpsError("invalid-argument", "ID pengumpulan atau nilai tidak valid.");
+  }
+
+  const profileSnap = await db.collection("users").doc(uid).get();
+  if (!profileSnap.exists || profileSnap.get("role") !== "guru") {
+    throw new HttpsError("permission-denied", "Hanya guru yang boleh memeriksa jawaban.");
+  }
+
+  const submissionRef = db.collection("pengumpulan").doc(submissionId);
+  const submissionSnap = await submissionRef.get();
+  if (!submissionSnap.exists) {
+    throw new HttpsError("not-found", "Jawaban siswa tidak ditemukan.");
+  }
+
+  const stars = score >= 90 ? 5 : score >= 80 ? 4 : score >= 70 ? 3 : score >= 60 ? 2 : score > 0 ? 1 : 0;
+  await submissionRef.update({
+    nilai: score,
+    bintang: stars,
+    statusPemeriksaan: "diperiksa",
+    diperiksaAt: FieldValue.serverTimestamp(),
+    diperiksaOleh: uid
+  });
+
+  return { success: true, score, stars };
+});
