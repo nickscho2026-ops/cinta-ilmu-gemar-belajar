@@ -37,7 +37,12 @@ exports.submitAnswer = onCall({ region: "asia-southeast2", enforceAppCheck: fals
   const stars = correct ? 3 : 0;
   const submissionRef = db.collection("pengumpulan").doc(questionId + "_" + uid);
 
-  await submissionRef.set({
+  const existingSubmission = await submissionRef.get();
+  if (existingSubmission.exists) {
+    throw new HttpsError("already-exists", "Tugas ini sudah pernah kamu kumpulkan.");
+  }
+
+  await submissionRef.create({
     soalId: questionId,
     judulSoal: questionSnap.get("judul") || "Tugas",
     namaSiswa: profileSnap.get("nama") || profileSnap.get("userId") || "Siswa",
