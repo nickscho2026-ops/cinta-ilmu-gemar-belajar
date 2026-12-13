@@ -33,6 +33,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.storage.FirebaseStorage
+import com.google.firebase.functions.FirebaseFunctions
 import java.security.MessageDigest
 import java.util.UUID
 
@@ -86,6 +87,7 @@ private fun CintaIlmuApp(biometric: ((Boolean, String) -> Unit) -> Unit) {
     var pin by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    val functions = remember { FirebaseFunctions.getInstance() }
     var message by remember { mutableStateOf("") }
     var studentName by remember { mutableStateOf("") }
 
@@ -121,11 +123,14 @@ private fun CintaIlmuApp(biometric: ((Boolean, String) -> Unit) -> Unit) {
                             auth.signInWithEmailAndPassword(email.trim(), password)
                                 .addOnSuccessListener { result ->
                                     val uid = result.user?.uid ?: return@addOnSuccessListener
-                                    db.collection("users").document(uid).set(
-                                        mapOf("role" to "guru", "email" to email.trim(), "updatedAt" to FieldValue.serverTimestamp())
-                                    ).addOnSuccessListener {
-                                        biometric { ok, error -> if (ok) page = "teacher" else message = error }
-                                    }.addOnFailureListener { message = "Profil guru gagal disimpan: ${it.localizedMessage}" }
+                                    db.collection("users").document(uid).get().addOnSuccessListener { profile ->
+                                        if (profile.getString("role") == "guru") {
+                                            biometric { ok, error -> if (ok) page = "teacher" else message = error }
+                                        } else {
+                                            auth.signOut()
+                                            message = "Akun ini belum didaftarkan sebagai guru. Minta admin mengaktifkan akun guru."
+                                        }
+                                    }.addOnFailureListener { auth.signOut(); message = "Tidak dapat memverifikasi akun guru." }
                                 }.addOnFailureListener { message = "Login Firebase gagal. Periksa email dan password." }
                         }
                     }
@@ -138,7 +143,7 @@ private fun CintaIlmuApp(biometric: ((Boolean, String) -> Unit) -> Unit) {
                     onLogout = { auth.signOut(); page = "login"; role = "siswa"; email = ""; password = "" }
                 )
                 "student" -> StudentScreen(
-                    db = db, storage = FirebaseStorage.getInstance(), studentName = studentName,
+                    db = db, storage = FirebaseStorage.getInstance(), functions = functions, studentName = studentName,
                     uid = auth.currentUser?.uid ?: "",
                     onLogout = { auth.signOut(); page = "login"; userId = ""; pin = "" }
                 )
@@ -258,7 +263,18 @@ private fun TeacherScreen(
             teacherMaterials = snap?.documents?.map { it.data.orEmpty() + ("_id" to it.id) } ?: emptyList()
         }
         db.collection("soal").addSnapshotListener { snap, _ ->
-            teacherQuestions = snap?.documents?.map { it.data.orEmpty() + ("_id" to it.id) } ?: emptyList()
+            val docs = snap?.documents.orEmpty()
+            teacherQuestions = docs.map { it.data.orEmpty() + ("_id" to it.id) }
+            val legacy = docs.filter { it.getString("kunciJawaban") != null }
+            if (legacy.isNotEmpty()) {
+                val batch = db.batch()
+                legacy.forEach { doc ->
+                    batch.set(db.collection("kunci_soal").document(doc.id), mapOf("jawaban" to doc.getString("kunciJawaban")))
+                    batch.update(doc.reference, "kunciJawaban", FieldValue.delete())
+                }
+                batch.commit().addOnSuccessListener { status = "Migrasi kunci jawaban lama selesai. Kunci kini dipisahkan." }
+                    .addOnFailureListener { status = "Migrasi kunci jawaban gagal: ${it.localizedMessage}" }
+            }
         }
     }
 
@@ -337,11 +353,13 @@ private fun TeacherScreen(
                     else {
                         val data = mapOf("judul" to questionTitle, "kelas" to "2", "mapel" to subject,
                             "pertanyaan" to question, "pilihanA" to optionA, "pilihanB" to optionB,
-                            "pilihanC" to optionC, "pilihanD" to optionD, "kunciJawaban" to answer)
+                            "pilihanC" to optionC, "pilihanD" to optionD)
                         val existingId = editQuestionId
-                        val saveTask = if (existingId == null) db.collection("soal").add(data)
-                            else db.collection("soal").document(existingId).set(data, com.google.firebase.firestore.SetOptions.merge())
-                        saveTask.addOnSuccessListener { status = if (existingId == null) "Soal berhasil diterbitkan." else "Soal berhasil diperbarui."; editQuestionId = null; questionTitle = ""; question = ""; optionA = ""; optionB = ""; optionC = ""; optionD = ""; answer = "" }
+                        val questionRef = if (existingId == null) db.collection("soal").document() else db.collection("soal").document(existingId)
+                        val batch = db.batch()
+                        batch.set(questionRef, data, com.google.firebase.firestore.SetOptions.merge())
+                        batch.set(db.collection("kunci_soal").document(questionRef.id), mapOf("jawaban" to answer))
+                        batch.commit().addOnSuccessListener { status = if (existingId == null) "Soal berhasil diterbitkan." else "Soal berhasil diperbarui."; editQuestionId = null; questionTitle = ""; question = ""; optionA = ""; optionB = ""; optionC = ""; optionD = ""; answer = "" }
                             .addOnFailureListener { status = "Gagal menyimpan soal: ${it.localizedMessage}" }
                     }
                 }, modifier = Modifier.fillMaxWidth()) { Text(if (editQuestionId == null) "Terbitkan soal" else "Simpan perubahan soal") }
@@ -442,7 +460,7 @@ private fun TeacherScreen(
 }
 
 @Composable
-private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, studentName: String, uid: String, onLogout: () -> Unit) {
+private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, functions: FirebaseFunctions, studentName: String, uid: String, onLogout: () -> Unit) {
     val context = LocalContext.current
     var materials by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var questions by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
@@ -538,13 +556,12 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, stude
                         val selected = selectedAnswers[qid]
                         if (selected == null) status = "Pilih jawaban terlebih dahulu."
                         else {
-                            val correct = selected == q["kunciJawaban"]?.toString()
-                            db.collection("pengumpulan").document("${qid}_$uid").set(
-                                mapOf("soalId" to qid, "judulSoal" to q["judul"], "namaSiswa" to studentName,
-                                    "siswaUid" to uid, "jawaban" to selected, "nilai" to if (correct) 100 else 0,
-                                    "bintang" to if (correct) 3 else 0,
-                                    "benar" to correct, "submittedAt" to FieldValue.serverTimestamp())
-                            ).addOnSuccessListener { status = "Jawaban berhasil dikirim. Nilai: ${if (correct) 100 else 0}" }
+                            functions.getHttpsCallable("submitAnswer").call(mapOf("questionId" to qid, "answer" to selected))
+                                .addOnSuccessListener { result ->
+                                    val data = result.data as? Map<*, *>
+                                    val score = (data?.get("score") as? Number)?.toInt() ?: 0
+                                    status = "Jawaban berhasil dikirim. Nilai: $score"
+                                }
                                 .addOnFailureListener { status = "Gagal mengirim jawaban: ${it.localizedMessage}" }
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text("🎯  Kirim Jawaban") }
