@@ -37,36 +37,29 @@ service cloud.firestore {
     function validStudentSubmission(submissionId) {
       let data = request.resource.data;
       let questionPath = /databases/$(database)/documents/soal/$(data.soalId);
-      let keyPath = /databases/$(database)/documents/kunci_soal/$(data.soalId);
       let questionDoc = get(questionPath);
-      let keyDoc = get(keyPath);
       let expectedName = profile().data.nama != null
         ? profile().data.nama
         : profile().data.userId;
       let expectedTitle = questionDoc.data.judul != null
         ? questionDoc.data.judul
         : "Tugas";
-      let isCorrect = data.jawaban == keyDoc.data.jawaban;
       return data.keys().hasOnly([
           "soalId", "judulSoal", "namaSiswa", "siswaUid",
-          "jawaban", "nilai", "bintang", "benar", "submittedAt"
+          "jawaban", "submittedAt"
         ])
         && data.keys().hasAll([
           "soalId", "judulSoal", "namaSiswa", "siswaUid",
-          "jawaban", "nilai", "bintang", "benar", "submittedAt"
+          "jawaban", "submittedAt"
         ])
         && data.soalId is string
         && data.soalId.size() > 0
         && exists(questionPath)
-        && exists(keyPath)
         && submissionId == data.soalId + "_" + request.auth.uid
         && data.siswaUid == request.auth.uid
         && data.namaSiswa == expectedName
         && data.judulSoal == expectedTitle
         && data.jawaban in ["A", "B", "C", "D"]
-        && data.benar == isCorrect
-        && data.nilai == (isCorrect ? 100 : 0)
-        && data.bintang == (isCorrect ? 3 : 0)
         && data.submittedAt == request.time
         && !exists(/databases/$(database)/documents/pengumpulan/$(submissionId));
     }
