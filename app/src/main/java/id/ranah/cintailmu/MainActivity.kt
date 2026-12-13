@@ -327,6 +327,25 @@ private fun TeacherScreen(
                 }
             }
         }
+        item {
+            SectionCard("📖 Riwayat Belajarku") {
+                Text("Tugas yang sudah dikirim: $completedTasks", color = Navy, fontWeight = FontWeight.SemiBold)
+                if (submissionHistory.isEmpty()) Text("Belum ada tugas yang dikirim. Yuk mulai latihan!", color = Color.Gray)
+                submissionHistory.forEach { history ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(history["judulSoal"]?.toString() ?: "Latihan", color = Navy, fontWeight = FontWeight.SemiBold)
+                            Text("Jawaban: ${history["jawaban"] ?: "-"}", color = Color.Gray, fontSize = 12.sp)
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text("${history["nilai"] ?: 0}/100", color = Blue, fontWeight = FontWeight.Bold)
+                            Text("⭐ ${history["bintang"] ?: 0}", color = Navy, fontSize = 12.sp)
+                        }
+                    }
+                    Divider(color = Page)
+                }
+            }
+        }
         if (status.isNotBlank()) item { Text(status, color = Blue, fontSize = 13.sp) }
         item { OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Keluar") } }
     }
@@ -341,12 +360,14 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, stude
     var status by remember { mutableStateOf("") }
     var earnedStars by remember { mutableIntStateOf(0) }
     var completedTasks by remember { mutableIntStateOf(0) }
+    var submissionHistory by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
 
     LaunchedEffect(uid) {
         db.collection("pengumpulan").whereEqualTo("siswaUid", uid).addSnapshotListener { snap, _ ->
             val rows = snap?.documents.orEmpty()
             completedTasks = rows.size
             earnedStars = rows.sumOf { (it.getLong("bintang") ?: 0L).toInt() }
+            submissionHistory = rows.sortedByDescending { it.getTimestamp("submittedAt")?.seconds ?: 0L }.map { it.data.orEmpty() }
         }
         db.collection("materi").addSnapshotListener { snap, _ ->
             materials = snap?.documents?.map { it.data.orEmpty() + ("_id" to it.id) } ?: emptyList()
@@ -368,6 +389,17 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, stude
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("📝 $completedTasks", color = Navy, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
                         Text("Tugas dikirim", color = Navy, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+        item {
+            SectionCard("🏅 Lencana Pencapaian") {
+                val badges = listOf(Triple("🌱 Pemula Hebat", 0), Triple("📘 Rajin Belajar", 6), Triple("🏅 Bintang Kelas", 15), Triple("🏆 Juara Ilmu", 30))
+                badges.forEach { badge ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Text("${badge.first} • ${badge.second} bintang", color = Navy, fontWeight = FontWeight.SemiBold)
+                        Text(if (earnedStars >= badge.second) "Terbuka ✓" else "🔒", color = if (earnedStars >= badge.second) Color(0xFF16845B) else Color.Gray)
                     }
                 }
             }
