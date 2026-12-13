@@ -716,31 +716,21 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
                         else {
                             val submissionId = "${qid}_${uid}"
                             val questionTitle = q["judul"]?.toString() ?: "Tugas"
-                            val keyRef = db.collection("kunci_soal").document(qid)
-                            keyRef.get().addOnSuccessListener { keyDoc ->
-                                // Kunci hanya dibaca di sini untuk menyiapkan data; Firestore Rules
-                                // tetap memverifikasi nilai terhadap dokumen kunci yang tidak bisa dibaca siswa.
-                                val isCorrect = selected == keyDoc.getString("jawaban").orEmpty()
-                                val profileName = studentName
-                                val payload = mapOf(
-                                    "soalId" to qid,
-                                    "judulSoal" to questionTitle,
-                                    "namaSiswa" to profileName,
-                                    "siswaUid" to uid,
-                                    "jawaban" to selected,
-                                    "nilai" to if (isCorrect) 100 else 0,
-                                    "bintang" to if (isCorrect) 3 else 0,
-                                    "benar" to isCorrect,
-                                    "submittedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
-                                )
-                                db.collection("pengumpulan").document(submissionId).set(payload)
-                                    .addOnSuccessListener {
-                                        status = "Hebat! Jawaban berhasil dikirim. Guru dapat melihat hasil belajarmu. ⭐"
-                                    }
-                                    .addOnFailureListener { status = "Gagal mengirim jawaban: ${it.localizedMessage}" }
-                            }.addOnFailureListener {
-                                status = "Jawaban belum terkirim. Periksa koneksi dan coba lagi."
-                            }
+                            // Perangkat siswa hanya mengirim pilihan. Kunci dan penilaian
+                            // tetap berada pada akun guru, tidak pernah dibaca oleh siswa.
+                            val payload = mapOf(
+                                "soalId" to qid,
+                                "judulSoal" to questionTitle,
+                                "namaSiswa" to studentName,
+                                "siswaUid" to uid,
+                                "jawaban" to selected,
+                                "submittedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+                            )
+                            db.collection("pengumpulan").document(submissionId).set(payload)
+                                .addOnSuccessListener {
+                                    status = "Jawaban berhasil dikirim! Guru akan memeriksa hasil belajarmu. ⭐"
+                                }
+                                .addOnFailureListener { status = "Gagal mengirim jawaban: ${it.localizedMessage}" }
                         }
                     }, modifier = Modifier.fillMaxWidth()) {
                         Text(if (isCompleted) "✅ Sudah Dikumpulkan" else "🎯  Kirim Jawaban")
