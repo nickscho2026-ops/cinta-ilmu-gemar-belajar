@@ -327,25 +327,6 @@ private fun TeacherScreen(
                 }
             }
         }
-        item {
-            SectionCard("📖 Riwayat Belajarku") {
-                Text("Tugas yang sudah dikirim: $completedTasks", color = Navy, fontWeight = FontWeight.SemiBold)
-                if (submissionHistory.isEmpty()) Text("Belum ada tugas yang dikirim. Yuk mulai latihan!", color = Color.Gray)
-                submissionHistory.forEach { history ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(history["judulSoal"]?.toString() ?: "Latihan", color = Navy, fontWeight = FontWeight.SemiBold)
-                            Text("Jawaban: ${history["jawaban"] ?: "-"}", color = Color.Gray, fontSize = 12.sp)
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text("${history["nilai"] ?: 0}/100", color = Blue, fontWeight = FontWeight.Bold)
-                            Text("⭐ ${history["bintang"] ?: 0}", color = Navy, fontSize = 12.sp)
-                        }
-                    }
-                    Divider(color = Page)
-                }
-            }
-        }
         if (status.isNotBlank()) item { Text(status, color = Blue, fontSize = 13.sp) }
         item { OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Keluar") } }
     }
@@ -395,7 +376,7 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, stude
         }
         item {
             SectionCard("🏅 Lencana Pencapaian") {
-                val badges = listOf(Triple("🌱 Pemula Hebat", 0), Triple("📘 Rajin Belajar", 6), Triple("🏅 Bintang Kelas", 15), Triple("🏆 Juara Ilmu", 30))
+                val badges = listOf("🌱 Pemula Hebat" to 0, "📘 Rajin Belajar" to 6, "🏅 Bintang Kelas" to 15, "🏆 Juara Ilmu" to 30)
                 badges.forEach { badge ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text("${badge.first} • ${badge.second} bintang", color = Navy, fontWeight = FontWeight.SemiBold)
