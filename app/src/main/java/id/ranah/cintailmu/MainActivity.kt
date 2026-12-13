@@ -1,6 +1,8 @@
 package id.ranah.cintailmu
 
 import android.content.Intent
+import android.graphics.Paint
+import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
@@ -237,6 +239,14 @@ private fun TeacherScreen(
     var submissions by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var teacherMaterials by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var teacherQuestions by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    val reportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        if (uri != null) {
+            try {
+                createLearningReport(context, uri, submissions)
+                status = "Laporan PDF berhasil dibuat."
+            } catch (e: Exception) { status = "Gagal membuat PDF: ${e.localizedMessage}" }
+        }
+    }
     var editQuestionId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
@@ -387,6 +397,11 @@ private fun TeacherScreen(
                         Text("${row.second} tugas • ${row.third} poin", color = Blue, fontWeight = FontWeight.Bold)
                     }
                 }
+            }
+        }
+        item {
+            OutlinedButton(onClick = { reportLauncher.launch("Laporan_Hasil_Belajar_Cinta_Ilmu.pdf") }, modifier = Modifier.fillMaxWidth()) {
+                Text("📄 Cetak / Simpan Laporan PDF")
             }
         }
         item { Text("Jawaban siswa (${submissions.size})", color = Navy, fontWeight = FontWeight.Bold, fontSize = 20.sp) }
@@ -552,4 +567,36 @@ private fun HeaderCard(title: String, subtitle: String) {
             Text(subtitle, color = Color(0xFFD9E8FF))
         }
     }
+}
+
+private fun createLearningReport(context: android.content.Context, uri: Uri, rows: List<Map<String, Any>>) {
+    val pdf = PdfDocument()
+    val paint = Paint().apply { textSize = 11f; isAntiAlias = true }
+    var pageNumber = 1
+    var page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNumber).create())
+    var y = 48f
+    fun writeLine(value: String, heading: Boolean = false) {
+        if (y > 790f) {
+            pdf.finishPage(page)
+            pageNumber++
+            page = pdf.startPage(PdfDocument.PageInfo.Builder(595, 842, pageNumber).create())
+            y = 48f
+        }
+        paint.textSize = if (heading) 16f else 11f
+        paint.isFakeBoldText = heading
+        page.canvas.drawText(value.take(88), 40f, y, paint)
+        y += if (heading) 28f else 20f
+    }
+    try {
+        writeLine("LAPORAN HASIL BELAJAR - CINTA ILMU", true)
+        writeLine("Kelas 2 SD | Rekap pengumpulan tugas")
+        writeLine("Jumlah pengumpulan: ${rows.size}")
+        y += 12f
+        rows.forEachIndexed { index, row ->
+            writeLine("${index + 1}. ${row["namaSiswa"] ?: "Siswa"} - ${row["judulSoal"] ?: "Tugas"}", true)
+            writeLine("Jawaban: ${row["jawaban"] ?: "-"} | Nilai: ${row["nilai"] ?: "-"} | Bintang: ${row["bintang"] ?: 0}")
+        }
+        pdf.finishPage(page)
+        context.contentResolver.openOutputStream(uri)?.use { pdf.writeTo(it) }
+    } finally { pdf.close() }
 }
