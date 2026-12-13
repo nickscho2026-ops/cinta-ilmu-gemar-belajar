@@ -304,8 +304,10 @@ private fun TeacherScreen(
                 batch.commit()
             }
         }
-        db.collection("soal").limit(1).get().addOnSuccessListener { existing ->
-            if (existing.isEmpty) {
+        db.collection("soal").get().addOnSuccessListener { existing ->
+            // Dokumen kosong/placeholder tidak boleh menghalangi pembuatan soal bawaan.
+            val hasUsableQuestions = existing.documents.any { !it.getString("pertanyaan").isNullOrBlank() }
+            if (!hasUsableQuestions) {
                 val starterQuestions = listOf(
                     listOf("latihan_bindo_01", "Bahasa Indonesia • Kalimat", "Bahasa Indonesia", "Huruf apa yang digunakan untuk mengawali kalimat?", "Huruf kapital", "Huruf kecil", "Angka", "Tanda koma", "A"),
                     listOf("latihan_bindo_02", "Bahasa Indonesia • Tanda Baca", "Bahasa Indonesia", "Tanda baca untuk mengakhiri kalimat tanya adalah ...", "Titik (.)", "Tanda tanya (?)", "Koma (,)", "Tanda seru (!)", "B"),
@@ -339,7 +341,9 @@ private fun TeacherScreen(
         }
         db.collection("soal").addSnapshotListener { snap, _ ->
             val docs = snap?.documents.orEmpty()
-            teacherQuestions = docs.map { it.data.orEmpty() + ("_id" to it.id) }
+            // Abaikan dokumen placeholder yang semua kolom soalnya masih kosong.
+            teacherQuestions = docs.filter { !it.getString("pertanyaan").isNullOrBlank() }
+                .map { it.data.orEmpty() + ("_id" to it.id) }
             val legacy = docs.filter { it.getString("kunciJawaban") != null }
             if (legacy.isNotEmpty()) {
                 val batch = db.batch()
@@ -593,7 +597,9 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
             materials = snap?.documents?.map { it.data.orEmpty() + ("_id" to it.id) } ?: emptyList()
         }
         db.collection("soal").addSnapshotListener { snap, _ ->
-            questions = snap?.documents?.map { it.data.orEmpty() + ("_id" to it.id) } ?: emptyList()
+            questions = snap?.documents.orEmpty()
+                .filter { !it.getString("pertanyaan").isNullOrBlank() }
+                .map { it.data.orEmpty() + ("_id" to it.id) }
         }
     }
 
