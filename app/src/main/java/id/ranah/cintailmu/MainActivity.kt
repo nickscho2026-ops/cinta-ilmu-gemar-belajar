@@ -258,6 +258,59 @@ private fun TeacherScreen(
     var editMaterialId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
+        // Materi dan latihan pengenalan otomatis tersedia saat guru pertama kali membuka aplikasi.
+        db.collection("materi").limit(1).get().addOnSuccessListener { existing ->
+            if (existing.isEmpty) {
+                val starterMaterials = listOf(
+                    Triple("materi_bindo_01", "Mengenal Kalimat Sederhana", "Bahasa Indonesia",
+                        "Kalimat adalah kumpulan kata yang memiliki arti. Awali kalimat dengan huruf kapital dan akhiri dengan tanda titik, tanya, atau seru.\n\nContoh: Ibu memasak nasi. Siapa namamu? Aku suka membaca!\n\nAyo berlatih: buat dua kalimat tentang kegiatanmu di rumah."),
+                    Triple("materi_mtk_01", "Penjumlahan dan Pengurangan", "Matematika",
+                        "Penjumlahan berarti menggabungkan jumlah. Contoh: 12 + 5 = 17. Pengurangan berarti mengambil sebagian. Contoh: 17 - 5 = 12.\n\nGunakan benda di sekitarmu untuk membantu berhitung.\n\nAyo berlatih: hitung 23 + 4 dan 28 - 6."),
+                    Triple("materi_pancasila_01", "Hidup Rukun dan Aturan", "Pendidikan Pancasila",
+                        "Hidup rukun berarti saling menyayangi, menghormati, dan membantu. Di rumah dan sekolah kita perlu menaati aturan.\n\nContoh: mengantre, menjaga kebersihan, berkata sopan, dan berbagi dengan teman.\n\nAyo ceritakan satu sikap baik yang kamu lakukan hari ini."),
+                    Triple("materi_seni_01", "Mengenal Warna dan Bentuk", "Seni dan Budaya",
+                        "Warna primer adalah merah, kuning, dan biru. Bentuk sederhana antara lain lingkaran, segitiga, persegi, dan persegi panjang.\n\nKita dapat membuat gambar dari gabungan warna dan bentuk.\n\nAyo gambar rumah menggunakan bentuk persegi dan segitiga."),
+                    Triple("materi_pjok_01", "Gerak Dasar dan Hidup Sehat", "PJOK",
+                        "Gerak dasar meliputi berjalan, berlari, melompat, dan melempar. Sebelum olahraga, lakukan pemanasan. Setelah bermain, minum air dan istirahat.\n\nAyo bergerak: berjalan di tempat, lalu lakukan lima lompatan kecil dengan aman.")
+                )
+                val batch = db.batch()
+                starterMaterials.forEach { item ->
+                    batch.set(db.collection("materi").document(item.first), mapOf(
+                        "judul" to item.second, "mapel" to item.third, "semester" to "1",
+                        "konten" to item.fourth, "jenis" to "materi_bawaan",
+                        "createdAt" to FieldValue.serverTimestamp()
+                    ))
+                }
+                batch.commit()
+            }
+        }
+        db.collection("soal").limit(1).get().addOnSuccessListener { existing ->
+            if (existing.isEmpty) {
+                val starterQuestions = listOf(
+                    listOf("latihan_bindo_01", "Bahasa Indonesia • Kalimat", "Bahasa Indonesia", "Huruf apa yang digunakan untuk mengawali kalimat?", "Huruf kapital", "Huruf kecil", "Angka", "Tanda koma", "A"),
+                    listOf("latihan_bindo_02", "Bahasa Indonesia • Tanda Baca", "Bahasa Indonesia", "Tanda baca untuk mengakhiri kalimat tanya adalah ...", "Titik (.)", "Tanda tanya (?)", "Koma (,)", "Tanda seru (!)", "B"),
+                    listOf("latihan_mtk_01", "Matematika • Penjumlahan", "Matematika", "Berapakah hasil 12 + 5?", "15", "16", "17", "18", "C"),
+                    listOf("latihan_mtk_02", "Matematika • Pengurangan", "Matematika", "Berapakah hasil 20 - 7?", "11", "12", "13", "14", "C"),
+                    listOf("latihan_pancasila_01", "Pancasila • Hidup Rukun", "Pendidikan Pancasila", "Sikap yang menunjukkan hidup rukun adalah ...", "Mengejek teman", "Berbagi dengan teman", "Berebut mainan", "Tidak mau membantu", "B"),
+                    listOf("latihan_pancasila_02", "Pancasila • Aturan", "Pendidikan Pancasila", "Saat menunggu giliran, kita sebaiknya ...", "Menyerobot", "Mendorong teman", "Mengantre dengan tertib", "Berteriak", "C"),
+                    listOf("latihan_seni_01", "Seni • Warna Primer", "Seni dan Budaya", "Manakah yang termasuk warna primer?", "Merah", "Merah muda", "Cokelat", "Abu-abu", "A"),
+                    listOf("latihan_seni_02", "Seni • Bentuk", "Seni dan Budaya", "Bentuk yang memiliki tiga sisi adalah ...", "Lingkaran", "Persegi", "Segitiga", "Persegi panjang", "C"),
+                    listOf("latihan_pjok_01", "PJOK • Pemanasan", "PJOK", "Apa yang sebaiknya dilakukan sebelum olahraga?", "Langsung berlari cepat", "Pemanasan", "Tidur", "Makan banyak", "B"),
+                    listOf("latihan_pjok_02", "PJOK • Kebersihan", "PJOK", "Setelah bermain dan berkeringat, kita sebaiknya ...", "Tidak perlu membersihkan diri", "Memakai baju basah terus", "Membersihkan diri dan minum air", "Tidak beristirahat", "C")
+                )
+                val batch = db.batch()
+                starterQuestions.forEach { q ->
+                    val ref = db.collection("soal").document(q[0])
+                    batch.set(ref, mapOf(
+                        "judul" to q[1], "kelas" to "2", "mapel" to q[2], "pertanyaan" to q[3],
+                        "pilihanA" to q[4], "pilihanB" to q[5], "pilihanC" to q[6], "pilihanD" to q[7],
+                        "jenis" to "pilihan_ganda", "sumber" to "bawaan"
+                    ))
+                    batch.set(db.collection("kunci_soal").document(q[0]), mapOf("jawaban" to q[8]))
+                }
+                batch.commit()
+            }
+        }
         db.collection("pengumpulan").addSnapshotListener { snap, _ ->
             submissions = snap?.documents?.map { it.data.orEmpty() + ("_id" to it.id) } ?: emptyList()
         }
@@ -578,8 +631,10 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
                     Text(material["judul"]?.toString() ?: "Materi", color = Navy, fontWeight = FontWeight.Bold)
                     Text("${material["mapel"] ?: ""} • Semester ${material["semester"] ?: ""}", color = Color.Gray, fontSize = 12.sp)
+                    val content = material["konten"]?.toString().orEmpty()
+                    if (content.isNotBlank()) Text(content, color = Navy, fontSize = 13.sp)
                     val url = material["fileUrl"]?.toString().orEmpty()
-                    TextButton(onClick = {
+                    if (url.isNotBlank()) TextButton(onClick = {
                         val mimeType = material["mimeType"]?.toString() ?: when {
                             url.contains(".docx", ignoreCase = true) -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
                             url.contains(".doc", ignoreCase = true) -> "application/msword"
@@ -589,6 +644,7 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
                         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         try { context.startActivity(intent) } catch (_: Exception) { status = "Tidak dapat membuka file." }
                     }) { Text("📖  Buka dan Pelajari") }
+                    else if (content.isBlank()) Text("Materi belum memiliki isi atau file.", color = Color.Gray, fontSize = 12.sp)
                 }
             }
         }
