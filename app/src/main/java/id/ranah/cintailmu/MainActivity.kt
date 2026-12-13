@@ -262,22 +262,22 @@ private fun TeacherScreen(
         db.collection("materi").limit(1).get().addOnSuccessListener { existing ->
             if (existing.isEmpty) {
                 val starterMaterials = listOf(
-                    Triple("materi_bindo_01", "Mengenal Kalimat Sederhana", "Bahasa Indonesia",
+                    listOf("materi_bindo_01", "Mengenal Kalimat Sederhana", "Bahasa Indonesia",
                         "Kalimat adalah kumpulan kata yang memiliki arti. Awali kalimat dengan huruf kapital dan akhiri dengan tanda titik, tanya, atau seru.\n\nContoh: Ibu memasak nasi. Siapa namamu? Aku suka membaca!\n\nAyo berlatih: buat dua kalimat tentang kegiatanmu di rumah."),
-                    Triple("materi_mtk_01", "Penjumlahan dan Pengurangan", "Matematika",
+                    listOf("materi_mtk_01", "Penjumlahan dan Pengurangan", "Matematika",
                         "Penjumlahan berarti menggabungkan jumlah. Contoh: 12 + 5 = 17. Pengurangan berarti mengambil sebagian. Contoh: 17 - 5 = 12.\n\nGunakan benda di sekitarmu untuk membantu berhitung.\n\nAyo berlatih: hitung 23 + 4 dan 28 - 6."),
-                    Triple("materi_pancasila_01", "Hidup Rukun dan Aturan", "Pendidikan Pancasila",
+                    listOf("materi_pancasila_01", "Hidup Rukun dan Aturan", "Pendidikan Pancasila",
                         "Hidup rukun berarti saling menyayangi, menghormati, dan membantu. Di rumah dan sekolah kita perlu menaati aturan.\n\nContoh: mengantre, menjaga kebersihan, berkata sopan, dan berbagi dengan teman.\n\nAyo ceritakan satu sikap baik yang kamu lakukan hari ini."),
-                    Triple("materi_seni_01", "Mengenal Warna dan Bentuk", "Seni dan Budaya",
+                    listOf("materi_seni_01", "Mengenal Warna dan Bentuk", "Seni dan Budaya",
                         "Warna primer adalah merah, kuning, dan biru. Bentuk sederhana antara lain lingkaran, segitiga, persegi, dan persegi panjang.\n\nKita dapat membuat gambar dari gabungan warna dan bentuk.\n\nAyo gambar rumah menggunakan bentuk persegi dan segitiga."),
-                    Triple("materi_pjok_01", "Gerak Dasar dan Hidup Sehat", "PJOK",
+                    listOf("materi_pjok_01", "Gerak Dasar dan Hidup Sehat", "PJOK",
                         "Gerak dasar meliputi berjalan, berlari, melompat, dan melempar. Sebelum olahraga, lakukan pemanasan. Setelah bermain, minum air dan istirahat.\n\nAyo bergerak: berjalan di tempat, lalu lakukan lima lompatan kecil dengan aman.")
                 )
                 val batch = db.batch()
                 starterMaterials.forEach { item ->
-                    batch.set(db.collection("materi").document(item.first), mapOf(
-                        "judul" to item.second, "mapel" to item.third, "semester" to "1",
-                        "konten" to item.fourth, "jenis" to "materi_bawaan",
+                    batch.set(db.collection("materi").document(item[0]), mapOf(
+                        "judul" to item[1], "mapel" to item[2], "semester" to "1",
+                        "konten" to item[3], "jenis" to "materi_bawaan",
                         "createdAt" to FieldValue.serverTimestamp()
                     ))
                 }
