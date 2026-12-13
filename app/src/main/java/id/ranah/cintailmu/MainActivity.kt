@@ -373,7 +373,7 @@ private fun TeacherScreen(
     }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { HeaderCard("Dashboard Guru", "Kelola kelas, materi, soal, dan hasil belajar") }
+        item { TeacherHeroCard(submissions.size, teacherMaterials.size, teacherQuestions.size) }
         item {
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF2FF)), shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -623,12 +623,54 @@ private fun TeacherScreen(
 }
 
 @Composable
+private fun TeacherHeroCard(submissions: Int, materials: Int, tasks: Int) {
+    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1479E8)), shape = RoundedCornerShape(26.dp)) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(shape = RoundedCornerShape(50), color = Color.White) {
+                    Text("👨🏻‍🏫", modifier = Modifier.padding(10.dp), fontSize = 31.sp)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Selamat datang, Bapak/Ibu Guru!", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                    Text("Dashboard Kelas 2 • Cinta Ilmu", color = Color(0xFFE6F2FF), fontSize = 12.sp)
+                }
+                Text("⚙️", fontSize = 24.sp)
+            }
+            Text("Terima kasih sudah membimbing anak-anak hebat hari ini. 🌈", color = Color.White, fontSize = 13.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TeacherMiniStat("📚", materials.toString(), "Materi", Modifier.weight(1f))
+                TeacherMiniStat("🧩", tasks.toString(), "Tugas", Modifier.weight(1f))
+                TeacherMiniStat("📝", submissions.toString(), "Jawaban", Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun TeacherMiniStat(icon: String, value: String, label: String, modifier: Modifier = Modifier) {
+    Surface(modifier = modifier, color = Color(0xFFEAF4FF), shape = RoundedCornerShape(15.dp)) {
+        Column(Modifier.padding(vertical = 9.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(icon, fontSize = 17.sp)
+            Text(value, color = Navy, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Text(label, color = Navy, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
 private fun SummaryTile(emoji: String, value: String, label: String, modifier: Modifier = Modifier) {
-    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(emoji, fontSize = 19.sp)
-            Text(value, color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
-            Text(label, color = Color.Gray, fontSize = 11.sp)
+    val tileColor = when (label) {
+        "Materi" -> Color(0xFFDCEEFF)
+        "Tugas" -> Color(0xFFDDF6E8)
+        "Siswa" -> Color(0xFFEAE3FF)
+        else -> Color(0xFFFFEFCF)
+    }
+    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = tileColor), shape = RoundedCornerShape(18.dp)) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 13.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(emoji, fontSize = 23.sp)
+            Text(value, color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 21.sp)
+            Text(label, color = Navy, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -726,9 +768,9 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
         item { Text("📚 Materi Petualangan", color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp) }
         if (visibleMaterials.isEmpty()) item { Text(if (materials.isEmpty()) "Belum ada materi. Tunggu guru mengunggah materi." else "Belum ada materi untuk mapel ini. Coba pilih mapel lain ya! 😊", color = Color.Gray) }
         items(visibleMaterials) { material ->
-            Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                    Text(material["judul"]?.toString() ?: "Materi", color = Navy, fontWeight = FontWeight.Bold)
+            Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(20.dp), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("📘  "+(material["judul"]?.toString() ?: "Materi"), color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
                     Text("${material["mapel"] ?: ""} • Semester ${material["semester"] ?: ""}", color = Color.Gray, fontSize = 12.sp)
                     val content = material["konten"]?.toString().orEmpty()
                     if (content.isNotBlank()) Text(content, color = Navy, fontSize = 13.sp)
