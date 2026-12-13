@@ -378,10 +378,15 @@ private fun TeacherScreen(
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF2FF)), shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("✨ Ringkasan kelas", color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                    val studentCount = submissions.mapNotNull { it["siswaUid"]?.toString() }.distinct().size
+                    val averageScore = if (submissions.isEmpty()) 0 else submissions.map { (it["nilai"] as? Number)?.toInt() ?: 0 }.average().toInt()
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SummaryTile("📚", teacherMaterials.size.toString(), "Materi", Modifier.weight(1f))
-                        SummaryTile("🧩", teacherQuestions.size.toString(), "Soal", Modifier.weight(1f))
-                        SummaryTile("📝", submissions.size.toString(), "Jawaban", Modifier.weight(1f))
+                        SummaryTile("🧩", teacherQuestions.size.toString(), "Tugas", Modifier.weight(1f))
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SummaryTile("👧", studentCount.toString(), "Siswa", Modifier.weight(1f))
+                        SummaryTile("📊", "$averageScore%", "Nilai rata-rata", Modifier.weight(1f))
                     }
                     Text("Terima kasih sudah mendampingi anak-anak belajar hari ini! 🌈", color = Blue, fontSize = 12.sp)
                 }
@@ -664,23 +669,31 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
     }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { HeaderCard("Hai, $studentName! 👋", "Selamat datang di dunia ilmu. Yuk, jelajahi dan temukan hal baru! 🌟") }
+        item { StudentWelcomeCard(studentName, earnedStars, completedTasks) }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE7F4FF)), shape = RoundedCornerShape(20.dp)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("🚀 Misi belajar hari ini", color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
-                    Text("Terus kumpulkan bintang dengan membaca materi dan mengerjakan latihan.", color = Navy, fontSize = 13.sp)
-                    LinearProgressIndicator(progress = { (completedTasks.coerceAtMost(10) / 10f) }, modifier = Modifier.fillMaxWidth(), color = Color(0xFF16A085), trackColor = Color.White)
-                    Text("$completedTasks tugas selesai • Target awal 10 tugas", color = Blue, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE7F4FF)), shape = RoundedCornerShape(24.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("🚀", fontSize = 25.sp)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Misi Hari Ini", color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                    }
+                    Text("Selesaikan latihan dan kumpulkan bintang ya!", color = Navy, fontSize = 13.sp)
+                    LinearProgressIndicator(progress = { (completedTasks.coerceAtMost(10) / 10f) }, modifier = Modifier.fillMaxWidth().height(10.dp), color = Color(0xFF20C65A), trackColor = Color.White)
+                    Text("$completedTasks dari 10 tugas selesai", color = Blue, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("🎨 Pilih petualangan mapel", color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    subjectFilters.forEach { subject ->
-                        FilterChip(selected = selectedSubject == subject, onClick = { selectedSubject = subject }, label = { Text(if (subject == "Semua") "🌈 Semua" else subject) })
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("🎨 Pilih Petualangan Mapel", color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp)
+                FilterChip(selected = selectedSubject == "Semua", onClick = { selectedSubject = "Semua" }, label = { Text("🌈 Semua Mata Pelajaran") })
+                subjects.chunked(2).forEach { pair ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        pair.forEach { mapel ->
+                            SubjectTile(mapel, selectedSubject == mapel, Modifier.weight(1f)) { selectedSubject = mapel }
+                        }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }
@@ -786,6 +799,57 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
         }
         if (status.isNotBlank()) item { Text(status, color = Blue, fontSize = 13.sp) }
         item { OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Keluar") } }
+    }
+}
+
+@Composable
+private fun StudentWelcomeCard(name: String, stars: Int, completed: Int) {
+    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1479E8)), shape = RoundedCornerShape(26.dp)) {
+        Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Surface(shape = RoundedCornerShape(50), color = Color.White) {
+                    Text("👧🏻", modifier = Modifier.padding(10.dp), fontSize = 31.sp)
+                }
+                Spacer(Modifier.width(11.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Halo, $name! 👋", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Siswa Hebat • Kelas 2 SD", color = Color(0xFFE7F2FF), fontSize = 12.sp)
+                }
+                Surface(color = Color(0xFFFFF1BD), shape = RoundedCornerShape(18.dp)) {
+                    Text("⭐ $stars", modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp), color = Navy, fontWeight = FontWeight.ExtraBold)
+                }
+            }
+            Text("Progres Belajar", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LinearProgressIndicator(progress = { (completed.coerceAtMost(10) / 10f) }, modifier = Modifier.weight(1f).height(10.dp), color = Color(0xFF20D45A), trackColor = Color(0xFFB9D8FF))
+                Text("${(completed.coerceAtMost(10) * 10)}%", color = Color.White, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SubjectTile(name: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val icon = when (name) {
+        "Bahasa Indonesia" -> "📖"
+        "Matematika" -> "🔢"
+        "Pendidikan Pancasila" -> "🇮🇩"
+        "Seni dan Budaya" -> "🎨"
+        else -> "⚽"
+    }
+    val tileColor = when (name) {
+        "Bahasa Indonesia" -> Color(0xFFFFE1E8)
+        "Matematika" -> Color(0xFFFFF0C2)
+        "Pendidikan Pancasila" -> Color(0xFFE7E4FF)
+        "Seni dan Budaya" -> Color(0xFFDDF5FF)
+        else -> Color(0xFFE0F5E6)
+    }
+    Card(modifier = modifier.clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = tileColor), shape = RoundedCornerShape(20.dp), border = if (selected) androidx.compose.foundation.BorderStroke(2.dp, Blue) else null) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 14.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(icon, fontSize = 28.sp)
+            Text(name, color = Navy, fontWeight = FontWeight.Bold, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, minLines = 2)
+            if (selected) Text("Dipilih ✓", color = Blue, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
     }
 }
 
