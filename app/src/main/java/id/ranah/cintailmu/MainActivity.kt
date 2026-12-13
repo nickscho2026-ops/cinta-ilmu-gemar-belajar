@@ -18,10 +18,12 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -249,6 +251,8 @@ private fun TeacherScreen(
     onLogout: () -> Unit
 ) {
     val context = LocalContext.current
+    val dashboardListState = rememberLazyListState()
+    val dashboardScope = rememberCoroutineScope()
     var id by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
@@ -372,8 +376,35 @@ private fun TeacherScreen(
         }
     }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(state = dashboardListState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { TeacherHeroCard(submissions.size, teacherMaterials.size, teacherQuestions.size) }
+        item {
+            SectionCard("✨ Menu utama guru") {
+                Text("Pilih kegiatan yang ingin dilakukan.", color = Color.Gray, fontSize = 12.sp)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    TeacherMenuTile("👩‍🎓", "Kelola\\nSiswa", Color(0xFFDDF1FF), Modifier.weight(1f)) {
+                        dashboardScope.launch { dashboardListState.animateScrollToItem(4) }
+                    }
+                    TeacherMenuTile("☁️", "Upload\\nMateri", Color(0xFFDDF7E8), Modifier.weight(1f)) {
+                        dashboardScope.launch { dashboardListState.animateScrollToItem(5) }
+                    }
+                    TeacherMenuTile("📝", "Buat\\nTugas", Color(0xFFFFEFCF), Modifier.weight(1f)) {
+                        dashboardScope.launch { dashboardListState.animateScrollToItem(6) }
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    TeacherMenuTile("📊", "Laporan", Color(0xFFEAE3FF), Modifier.weight(1f)) {
+                        dashboardScope.launch { dashboardListState.animateScrollToItem(10) }
+                    }
+                    TeacherMenuTile("📚", "Daftar\\nMateri", Color(0xFFFFE2E9), Modifier.weight(1f)) {
+                        dashboardScope.launch { dashboardListState.animateScrollToItem(7) }
+                    }
+                    TeacherMenuTile("🧩", "Daftar\\nSoal", Color(0xFFE1F5F5), Modifier.weight(1f)) {
+                        dashboardScope.launch { dashboardListState.animateScrollToItem(8) }
+                    }
+                }
+            }
+        }
         item {
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF2FF)), shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -643,6 +674,19 @@ private fun TeacherHeroCard(submissions: Int, materials: Int, tasks: Int) {
                 TeacherMiniStat("🧩", tasks.toString(), "Tugas", Modifier.weight(1f))
                 TeacherMiniStat("📝", submissions.toString(), "Jawaban", Modifier.weight(1f))
             }
+        }
+    }
+}
+
+@Composable
+private fun TeacherMenuTile(icon: String, label: String, tint: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Card(modifier = modifier.clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = tint),
+        shape = RoundedCornerShape(17.dp), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 13.dp, horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(icon, fontSize = 25.sp)
+            Text(label, color = Navy, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 14.sp)
         }
     }
 }
