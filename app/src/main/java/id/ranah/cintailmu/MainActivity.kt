@@ -328,6 +328,7 @@ private fun TeacherScreen(
 
 @Composable
 private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, studentName: String, uid: String, onLogout: () -> Unit) {
+    val context = LocalContext.current
     var materials by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var questions by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var selectedAnswers by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
@@ -355,7 +356,7 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, stude
                     TextButton(onClick = {
                         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
                         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        try { LocalContext.current.startActivity(intent) } catch (_: Exception) { status = "Tidak dapat membuka file." }
+                        try { context.startActivity(intent) } catch (_: Exception) { status = "Tidak dapat membuka file." }
                     }) { Text("Buka materi") }
                 }
             }
