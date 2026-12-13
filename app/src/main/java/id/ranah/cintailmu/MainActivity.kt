@@ -496,7 +496,8 @@ private fun TeacherScreen(
         item {
             SectionCard("Buat soal pilihan ganda") {
                 OutlinedTextField(questionTitle, { questionTitle = it }, label = { Text("Judul tugas") }, modifier = Modifier.fillMaxWidth())
-                SubjectPicker(subject) { subject = it }                OutlinedTextField(question, { question = it }, label = { Text("Pertanyaan") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                SubjectPicker(subject) { subject = it }
+                OutlinedTextField(question, { question = it }, label = { Text("Pertanyaan") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                 OutlinedTextField(optionA, { optionA = it }, label = { Text("Pilihan A") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(optionB, { optionB = it }, label = { Text("Pilihan B") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(optionC, { optionC = it }, label = { Text("Pilihan C") }, modifier = Modifier.fillMaxWidth())
@@ -782,7 +783,8 @@ private fun TeacherMenuTile(icon: String, label: String, tint: Color, modifier: 
 private fun TeacherMiniStat(icon: String, value: String, label: String, modifier: Modifier = Modifier) {
     Surface(modifier = modifier, color = Color(0xFFEAF4FF), shape = RoundedCornerShape(15.dp)) {
         Column(Modifier.padding(vertical = 9.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(icon, fontSize = 17.sp)            Text(value, color = Navy, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Text(icon, fontSize = 17.sp)
+            Text(value, color = Navy, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
             Text(label, color = Navy, fontSize = 10.sp)
         }
     }
