@@ -1,0 +1,23 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isTeacher() {
+      return signedIn() &&
+        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == "guru";
+    }
+    function isStudentOrTeacher() {
+      return signedIn() &&
+        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role in ["guru", "siswa"];
+    }
+    match /materi/{allPaths=**} {
+      allow read: if isStudentOrTeacher();
+      allow write: if isTeacher();
+    }
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
