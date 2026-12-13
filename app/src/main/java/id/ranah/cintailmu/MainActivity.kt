@@ -334,7 +334,21 @@ private fun TeacherScreen(
             }
         }
         db.collection("pengumpulan").addSnapshotListener { snap, _ ->
-            submissions = snap?.documents?.map { it.data.orEmpty() + ("_id" to it.id) } ?: emptyList()
+            val rows = snap?.documents.orEmpty()
+            submissions = rows.map { it.data.orEmpty() + ("_id" to it.id) + ("nilai" to 0) + ("bintang" to 0) + ("benar" to false) }
+            rows.forEach { submission ->
+                val qid = submission.getString("soalId") ?: return@forEach
+                db.collection("kunci_soal").document(qid).get().addOnSuccessListener { keyDoc ->
+                    val correct = submission.getString("jawaban").orEmpty() == keyDoc.getString("jawaban").orEmpty()
+                    submissions = submissions.map { row ->
+                        if (row["_id"] == submission.id) row + mapOf(
+                            "nilai" to if (correct) 100 else 0,
+                            "bintang" to if (correct) 3 else 0,
+                            "benar" to correct
+                        ) else row
+                    }
+                }
+            }
         }
         db.collection("materi").addSnapshotListener { snap, _ ->
             teacherMaterials = snap?.documents?.map { it.data.orEmpty() + ("_id" to it.id) } ?: emptyList()
