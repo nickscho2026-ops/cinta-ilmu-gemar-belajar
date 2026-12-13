@@ -248,6 +248,7 @@ private fun TeacherScreen(
         }
     }
     var editQuestionId by remember { mutableStateOf<String?>(null) }
+    var editMaterialId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         db.collection("pengumpulan").addSnapshotListener { snap, _ ->
@@ -286,6 +287,17 @@ private fun TeacherScreen(
                 val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { pickedUri = it }
                 OutlinedButton(onClick = { picker.launch(arrayOf("application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/*", "text/plain")) }, modifier = Modifier.fillMaxWidth()) {
                     Text(if (pickedUri == null) "Pilih file materi (Word / PDF / gambar)" else "File terpilih: ${pickedUri?.lastPathSegment}")
+                }
+                if (editMaterialId != null) {
+                    OutlinedButton(onClick = {
+                        db.collection("materi").document(editMaterialId!!).update(
+                            mapOf("judul" to title.trim(), "mapel" to subject, "semester" to semester)
+                        ).addOnSuccessListener {
+                            status = "Materi berhasil diperbarui."
+                            editMaterialId = null
+                            title = ""
+                        }.addOnFailureListener { status = "Gagal memperbarui materi: ${it.localizedMessage}" }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Simpan perubahan materi") }
                 }
                 Button(onClick = {
                     val uri = pickedUri
@@ -344,6 +356,13 @@ private fun TeacherScreen(
                             Text(material["judul"]?.toString() ?: "Materi", color = Navy, fontWeight = FontWeight.SemiBold)
                             Text(material["mapel"]?.toString() ?: "", color = Color.Gray, fontSize = 12.sp)
                         }
+                        TextButton(onClick = {
+                            editMaterialId = material["_id"]?.toString()
+                            title = material["judul"]?.toString().orEmpty()
+                            subject = material["mapel"]?.toString() ?: subjects.first()
+                            semester = material["semester"]?.toString() ?: "1"
+                            status = "Materi dimuat ke formulir. Ubah data lalu simpan perubahan."
+                        }) { Text("Edit") }
                         TextButton(onClick = {
                             val mid = material["_id"]?.toString() ?: return@TextButton
                             db.collection("materi").document(mid).delete().addOnSuccessListener { status = "Materi berhasil dihapus." }
