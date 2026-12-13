@@ -247,8 +247,7 @@ private fun LoginScreen(
 
 @Composable
 private fun TeacherScreen(
-    db: FirebaseFirestore,
-    onCreateStudent: (String, String, String, (Boolean, String) -> Unit) -> Unit,
+    db: FirebaseFirestore,    onCreateStudent: (String, String, String, (Boolean, String) -> Unit) -> Unit,
     onLogout: () -> Unit
 ) {
     val context = LocalContext.current
@@ -497,8 +496,7 @@ private fun TeacherScreen(
         item {
             SectionCard("Buat soal pilihan ganda") {
                 OutlinedTextField(questionTitle, { questionTitle = it }, label = { Text("Judul tugas") }, modifier = Modifier.fillMaxWidth())
-                SubjectPicker(subject) { subject = it }
-                OutlinedTextField(question, { question = it }, label = { Text("Pertanyaan") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                SubjectPicker(subject) { subject = it }                OutlinedTextField(question, { question = it }, label = { Text("Pertanyaan") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
                 OutlinedTextField(optionA, { optionA = it }, label = { Text("Pilihan A") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(optionB, { optionB = it }, label = { Text("Pilihan B") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(optionC, { optionC = it }, label = { Text("Pilihan C") }, modifier = Modifier.fillMaxWidth())
@@ -630,6 +628,10 @@ private fun TeacherScreen(
             var scoreText by remember(item["_id"]) {
                 mutableStateOf((item["nilai"] as? Number)?.toInt()?.toString() ?: "")
             }
+            var noteText by remember(item["_id"]) {
+                mutableStateOf(item["catatanGuru"]?.toString().orEmpty())
+            }
+            var showDeleteConfirm by remember(item["_id"]) { mutableStateOf(false) }
             val alreadyChecked = item["statusPemeriksaan"]?.toString() == "diperiksa"
             Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -642,7 +644,7 @@ private fun TeacherScreen(
                         Text("⭐ ${item["bintang"] ?: 0}", color = Navy, fontWeight = FontWeight.Bold)
                     }
                     if (alreadyChecked) {
-                        Text("✅ Sudah diperiksa guru", color = Color(0xFF16845B), fontWeight = FontWeight.SemiBold)
+                        Text("✅ Sudah diperiksa guru — nilai tetap dapat diedit", color = Color(0xFF16845B), fontWeight = FontWeight.SemiBold)
                     } else {
                         Text("📝 Periksa jawaban dan berikan nilai", color = Navy, fontWeight = FontWeight.SemiBold)
                     }
@@ -653,6 +655,14 @@ private fun TeacherScreen(
                         supportingText = { Text("Masukkan nilai hasil pemeriksaan guru.") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = noteText,
+                        onValueChange = { noteText = it.take(500) },
+                        label = { Text("Catatan guru (opsional)") },
+                        supportingText = { Text("Catatan ini dapat dibaca siswa.") },
+                        minLines = 2,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Button(
@@ -676,12 +686,13 @@ private fun TeacherScreen(
                                     mapOf(
                                         "nilai" to score,
                                         "bintang" to stars,
+                                        "catatanGuru" to noteText.trim(),
                                         "statusPemeriksaan" to "diperiksa",
                                         "diperiksaAt" to FieldValue.serverTimestamp(),
                                         "diperiksaOleh" to (FirebaseAuth.getInstance().currentUser?.uid ?: "")
                                     )
                                 ).addOnSuccessListener {
-                                    status = "Nilai ${item["namaSiswa"] ?: "siswa"} berhasil disimpan. ⭐"
+                                    status = "Nilai dan catatan ${item["namaSiswa"] ?: "siswa"} berhasil disimpan. ⭐"
                                 }.addOnFailureListener { error ->
                                     status = "Gagal menyimpan pemeriksaan: ${error.localizedMessage}"
                                 }
@@ -689,7 +700,31 @@ private fun TeacherScreen(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(if (alreadyChecked) "Simpan Perubahan Nilai" else "✅ Simpan Pemeriksaan")
+                        Text(if (alreadyChecked) "Simpan Perubahan Nilai & Catatan" else "✅ Simpan Pemeriksaan")
+                    }
+                    OutlinedButton(
+                        onClick = { showDeleteConfirm = true },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFB3261E))
+                    ) { Text("🗑️ Hapus jawaban siswa") }
+                    if (showDeleteConfirm) {
+                        AlertDialog(
+                            onDismissRequest = { showDeleteConfirm = false },
+                            title = { Text("Hapus jawaban siswa?") },
+                            text = { Text("Jawaban, nilai, dan catatan ini akan dihapus permanen. Siswa dapat mengerjakan kembali jika tugas masih tersedia.") },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    val submissionId = item["_id"]?.toString().orEmpty()
+                                    db.collection("pengumpulan").document(submissionId).delete()
+                                        .addOnSuccessListener { status = "Jawaban siswa berhasil dihapus." }
+                                        .addOnFailureListener { status = "Gagal menghapus jawaban: ${it.localizedMessage}" }
+                                    showDeleteConfirm = false
+                                }) { Text("Ya, hapus", color = Color(0xFFB3261E)) }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showDeleteConfirm = false }) { Text("Batal") }
+                            }
+                        )
                     }
                 }
             }
@@ -747,8 +782,7 @@ private fun TeacherMenuTile(icon: String, label: String, tint: Color, modifier: 
 private fun TeacherMiniStat(icon: String, value: String, label: String, modifier: Modifier = Modifier) {
     Surface(modifier = modifier, color = Color(0xFFEAF4FF), shape = RoundedCornerShape(15.dp)) {
         Column(Modifier.padding(vertical = 9.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(icon, fontSize = 17.sp)
-            Text(value, color = Navy, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+            Text(icon, fontSize = 17.sp)            Text(value, color = Navy, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
             Text(label, color = Navy, fontSize = 10.sp)
         }
     }
@@ -971,6 +1005,10 @@ private fun StudentBottomPage(tab: String, name: String, stars: Int, completed: 
                         Text("Jawaban: ${row["jawaban"] ?: "-"}", color = Navy)
                         Text("Nilai: ${row["nilai"] ?: "Belum tersedia"}", color = Blue, fontWeight = FontWeight.Bold)
                         Text("Bintang: ⭐ ${row["bintang"] ?: 0}", color = Navy)
+                        val teacherNote = row["catatanGuru"]?.toString().orEmpty()
+                        if (teacherNote.isNotBlank()) {
+                            Text("💬 Catatan guru: $teacherNote", color = Color(0xFF16845B), fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
             }
@@ -997,7 +1035,6 @@ private fun StudentBottomPage(tab: String, name: String, stars: Int, completed: 
         }
     }
 }
-
 @Composable
 private fun StudentWelcomeCard(name: String, stars: Int, completed: Int) {
     Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1479E8)), shape = RoundedCornerShape(28.dp),
