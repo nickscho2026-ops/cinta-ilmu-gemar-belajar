@@ -13,6 +13,7 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -730,6 +731,7 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
     var completedTasks by remember { mutableIntStateOf(0) }
     var submissionHistory by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
     var selectedSubject by remember { mutableStateOf("Semua") }
+    var studentTab by remember { mutableStateOf("Beranda") }
     val subjectFilters = listOf("Semua") + subjects
     val visibleMaterials = remember(materials, selectedSubject) { materials.filter { selectedSubject == "Semua" || it["mapel"]?.toString() == selectedSubject } }
     val visibleQuestions = remember(questions, selectedSubject) { questions.filter { selectedSubject == "Semua" || it["mapel"]?.toString() == selectedSubject } }
@@ -754,6 +756,9 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
         }
     }
 
+    Column(Modifier.fillMaxSize()) {
+      Box(Modifier.weight(1f)) {
+       if (studentTab == "Beranda") {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { StudentWelcomeCard(studentName, earnedStars, completedTasks) }
         item {
@@ -885,6 +890,66 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
         }
         if (status.isNotBlank()) item { Text(status, color = Blue, fontSize = 13.sp) }
         item { OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Keluar") } }
+    }
+       } else {
+          StudentBottomPage(studentTab, studentName, earnedStars, completedTasks, submissionHistory, onLogout)
+       }
+      }
+      Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 8.dp, vertical = 7.dp),
+          horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+          listOf("Beranda", "Nilai", "Lencana", "Profil").forEach { tab ->
+              val chosen = studentTab == tab
+              TextButton(onClick = { studentTab = tab }, modifier = Modifier.weight(1f)) {
+                  Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                      Text(when(tab) { "Beranda" -> "🏠"; "Nilai" -> "📋"; "Lencana" -> "🏅"; else -> "👤" }, fontSize = 19.sp)
+                      Text(tab, color = if (chosen) Blue else Color.Gray, fontSize = 10.sp, fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium)
+                  }
+              }
+          }
+      }
+    }
+}
+
+@Composable
+private fun StudentBottomPage(tab: String, name: String, stars: Int, completed: Int, history: List<Map<String, Any>>, onLogout: () -> Unit) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { HeaderCard(when(tab) { "Nilai" -> "Nilai Belajarku"; "Lencana" -> "Koleksi Lencana"; else -> "Profil Siswa" }, "Terus semangat belajar setiap hari! 🌈") }
+        when(tab) {
+            "Nilai" -> {
+                item { SectionCard("📊 Ringkasan hasil belajar") {
+                    Text("Tugas dikumpulkan: $completed", color = Navy, fontWeight = FontWeight.Bold)
+                    Text("Bintang diperoleh: ⭐ $stars", color = Blue, fontWeight = FontWeight.Bold)
+                } }
+                if(history.isEmpty()) item { Text("Belum ada nilai. Yuk kerjakan latihan pertamamu!", color = Color.Gray) }
+                items(history) { row ->
+                    SectionCard("📝 " + (row["judulSoal"]?.toString() ?: "Tugas")) {
+                        Text("Jawaban: ${row["jawaban"] ?: "-"}", color = Navy)
+                        Text("Nilai: ${row["nilai"] ?: "Menunggu pemeriksaan"}", color = Blue, fontWeight = FontWeight.Bold)
+                        Text("Bintang: ⭐ ${row["bintang"] ?: 0}", color = Navy)
+                    }
+                }
+            }
+            "Lencana" -> {
+                item { SectionCard("🏆 Prestasimu") {
+                    Text("Kamu sudah mengumpulkan $stars bintang. Hebat!", color = Navy)
+                    listOf("🌱 Pemula Hebat" to 0, "📘 Rajin Belajar" to 6, "🏅 Bintang Kelas" to 15, "🏆 Juara Ilmu" to 30).forEach { badge ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text("${badge.first} • ${badge.second} bintang", color = Navy)
+                            Text(if(stars >= badge.second) "Terbuka ✓" else "🔒", color = Blue)
+                        }
+                    }
+                } }
+            }
+            else -> {
+                item { SectionCard("👧 Profil Belajar") {
+                    Text("Nama: $name", color = Navy, fontWeight = FontWeight.Bold)
+                    Text("Kelas: 2 SD", color = Navy)
+                    Text("Tugas selesai: $completed", color = Navy)
+                    Text("Bintang: ⭐ $stars", color = Navy)
+                } }
+                item { Button(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Keluar dari akun") } }
+            }
+        }
     }
 }
 
