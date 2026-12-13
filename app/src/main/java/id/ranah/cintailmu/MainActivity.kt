@@ -235,10 +235,18 @@ private fun TeacherScreen(
     var optionD by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("") }
     var submissions by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var teacherMaterials by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var teacherQuestions by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
 
     LaunchedEffect(Unit) {
         db.collection("pengumpulan").addSnapshotListener { snap, _ ->
             submissions = snap?.documents?.map { it.data.orEmpty() + ("_id" to it.id) } ?: emptyList()
+        }
+        db.collection("materi").addSnapshotListener { snap, _ ->
+            teacherMaterials = snap?.documents?.map { it.data.orEmpty() + ("_id" to it.id) } ?: emptyList()
+        }
+        db.collection("soal").addSnapshotListener { snap, _ ->
+            teacherQuestions = snap?.documents?.map { it.data.orEmpty() + ("_id" to it.id) } ?: emptyList()
         }
     }
 
@@ -312,6 +320,58 @@ private fun TeacherScreen(
                             .addOnFailureListener { status = "Gagal menyimpan soal: ${it.localizedMessage}" }
                     }
                 }, modifier = Modifier.fillMaxWidth()) { Text("Terbitkan soal") }
+            }
+        }
+        item {
+            SectionCard("Kelola materi") {
+                if (teacherMaterials.isEmpty()) Text("Belum ada materi.", color = Color.Gray)
+                teacherMaterials.forEach { material ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(material["judul"]?.toString() ?: "Materi", color = Navy, fontWeight = FontWeight.SemiBold)
+                            Text(material["mapel"]?.toString() ?: "", color = Color.Gray, fontSize = 12.sp)
+                        }
+                        TextButton(onClick = {
+                            val mid = material["_id"]?.toString() ?: return@TextButton
+                            db.collection("materi").document(mid).delete().addOnSuccessListener { status = "Materi berhasil dihapus." }
+                                .addOnFailureListener { status = "Gagal menghapus materi: ${it.localizedMessage}" }
+                        }) { Text("Hapus", color = Color(0xFFB3261E)) }
+                    }
+                    Divider(color = Page)
+                }
+            }
+        }
+        item {
+            SectionCard("Kelola soal") {
+                if (teacherQuestions.isEmpty()) Text("Belum ada soal.", color = Color.Gray)
+                teacherQuestions.forEach { q ->
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(q["judul"]?.toString() ?: "Soal", color = Navy, fontWeight = FontWeight.SemiBold)
+                            Text(q["mapel"]?.toString() ?: "", color = Color.Gray, fontSize = 12.sp)
+                        }
+                        TextButton(onClick = {
+                            val qid = q["_id"]?.toString() ?: return@TextButton
+                            db.collection("soal").document(qid).delete().addOnSuccessListener { status = "Soal berhasil dihapus." }
+                                .addOnFailureListener { status = "Gagal menghapus soal: ${it.localizedMessage}" }
+                        }) { Text("Hapus", color = Color(0xFFB3261E)) }
+                    }
+                    Divider(color = Page)
+                }
+            }
+        }
+        item {
+            val ranking = submissions.groupBy { it["namaSiswa"]?.toString() ?: "Siswa" }
+                .map { (student, rows) -> Triple(student, rows.size, rows.sumOf { (it["nilai"] as? Number)?.toInt() ?: 0 }) }
+                .sortedByDescending { it.third }.take(5)
+            SectionCard("🏆 Peringkat kelas") {
+                if (ranking.isEmpty()) Text("Peringkat akan muncul setelah siswa mengirim tugas.", color = Color.Gray)
+                ranking.forEachIndexed { index, row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("${index + 1}. ${row.first}", color = Navy, fontWeight = FontWeight.SemiBold)
+                        Text("${row.second} tugas • ${row.third} poin", color = Blue, fontWeight = FontWeight.Bold)
+                    }
+                }
             }
         }
         item { Text("Jawaban siswa (${submissions.size})", color = Navy, fontWeight = FontWeight.Bold, fontSize = 20.sp) }
