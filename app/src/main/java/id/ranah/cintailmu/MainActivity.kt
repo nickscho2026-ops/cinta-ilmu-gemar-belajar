@@ -262,8 +262,8 @@ private fun TeacherScreen(
                 OutlinedTextField(semester, { semester = it }, label = { Text("Semester") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 var pickedUri by remember { mutableStateOf<Uri?>(null) }
                 val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { pickedUri = it }
-                OutlinedButton(onClick = { picker.launch(arrayOf("application/pdf", "image/*", "text/plain")) }, modifier = Modifier.fillMaxWidth()) {
-                    Text(if (pickedUri == null) "Pilih file materi (PDF / gambar)" else "File terpilih: ${pickedUri?.lastPathSegment}")
+                OutlinedButton(onClick = { picker.launch(arrayOf("application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "image/*", "text/plain")) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (pickedUri == null) "Pilih file materi (Word / PDF / gambar)" else "File terpilih: ${pickedUri?.lastPathSegment}")
                 }
                 Button(onClick = {
                     val uri = pickedUri
@@ -279,6 +279,7 @@ private fun TeacherScreen(
                                 mapOf("judul" to title.trim(), "kelas" to "2", "mapel" to subject,
                                     "semester" to semester, "fileUrl" to url.toString(),
                                     "fileName" to (uri.lastPathSegment ?: "materi"),
+                                    "mimeType" to (contentResolver.getType(uri) ?: "application/octet-stream"),
                                     "createdAt" to FieldValue.serverTimestamp())
                             ).addOnSuccessListener { status = "Materi berhasil diunggah."; title = ""; pickedUri = null }
                                 .addOnFailureListener { status = "Gagal menyimpan materi: ${it.localizedMessage}" }
@@ -355,7 +356,12 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, stude
                     Text("${material["mapel"] ?: ""} • Semester ${material["semester"] ?: ""}", color = Color.Gray, fontSize = 12.sp)
                     val url = material["fileUrl"]?.toString().orEmpty()
                     TextButton(onClick = {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                        val mimeType = material["mimeType"]?.toString() ?: when {
+                            url.contains(".docx", ignoreCase = true) -> "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                            url.contains(".doc", ignoreCase = true) -> "application/msword"
+                            else -> "application/pdf"
+                        }
+                        val intent = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url), mimeType)
                         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         try { context.startActivity(intent) } catch (_: Exception) { status = "Tidak dapat membuka file." }
                     }) { Text("Buka materi") }
