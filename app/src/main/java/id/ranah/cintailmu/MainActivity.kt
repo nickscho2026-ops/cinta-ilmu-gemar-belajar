@@ -417,7 +417,10 @@ private fun TeacherScreen(
                         }) { Text("Muat/Edit") }
                         TextButton(onClick = {
                             val qid = q["_id"]?.toString() ?: return@TextButton
-                            db.collection("soal").document(qid).delete().addOnSuccessListener { status = "Soal berhasil dihapus." }
+                            val batch = db.batch()
+                            batch.delete(db.collection("soal").document(qid))
+                            batch.delete(db.collection("kunci_soal").document(qid))
+                            batch.commit().addOnSuccessListener { status = "Soal dan kunci jawaban berhasil dihapus." }
                                 .addOnFailureListener { status = "Gagal menghapus soal: ${it.localizedMessage}" }
                         }) { Text("Hapus", color = Color(0xFFB3261E)) }
                     }
