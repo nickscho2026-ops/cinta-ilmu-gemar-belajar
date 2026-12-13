@@ -475,6 +475,9 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
     var earnedStars by remember { mutableIntStateOf(0) }
     var completedTasks by remember { mutableIntStateOf(0) }
     var submissionHistory by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    val completedQuestionIds = remember(submissionHistory) {
+        submissionHistory.mapNotNull { it["soalId"]?.toString() }.toSet()
+    }
 
     LaunchedEffect(uid) {
         db.collection("pengumpulan").whereEqualTo("siswaUid", uid).addSnapshotListener { snap, _ ->
@@ -543,8 +546,8 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
         if (questions.isEmpty()) item { Text("Belum ada tugas dari guru.", color = Color.Gray) }
         items(questions) { q ->
             val qid = q["_id"]?.toString() ?: return@items
-            var expanded by remember(qid) { mutableStateOf(false) }
-            Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+            val isCompleted = qid in completedQuestionIds
+            Card(colors = CardDefaults.cardColors(containerColor = if (isCompleted) Color(0xFFEAF7EF) else Color.White), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(q["judul"]?.toString() ?: "Latihan", color = Navy, fontWeight = FontWeight.Bold)
                     Text(q["mapel"]?.toString() ?: "")
@@ -558,17 +561,29 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
                             }
                         }
                     }
-                    Button(onClick = {
+                    if (isCompleted) {
+                        Text("✅ Tugas sudah dikumpulkan. Hebat, kamu sudah berusaha!", color = Color(0xFF16845B), fontWeight = FontWeight.Bold)
+                    }
+                    Button(enabled = !isCompleted, onClick = {
                         val selected = selectedAnswers[qid]
                         if (selected == null) status = "Pilih jawaban terlebih dahulu."
                         else {
                             functions.getHttpsCallable("submitAnswer").call(mapOf("questionId" to qid, "answer" to selected))
-                                .addOnSuccessListener {
-                                    status = "Jawaban berhasil dikirim! Guru dapat melihat hasilnya. ⭐"
+                                .addOnSuccessListener { result ->
+                                    val data = result.data as? Map<*, *>
+                                    val score = (data?.get("score") as? Number)?.toInt() ?: 0
+                                    val stars = (data?.get("stars") as? Number)?.toInt() ?: 0
+                                    status = if (data?.get("correct") == true) {
+                                        "Hebat! Jawabanmu benar. Nilai $score, dapat $stars bintang! ⭐"
+                                    } else {
+                                        "Terima kasih sudah mencoba! Nilaimu $score. Tetap semangat belajar! 💪"
+                                    }
                                 }
                                 .addOnFailureListener { status = "Gagal mengirim jawaban: ${it.localizedMessage}" }
                         }
-                    }, modifier = Modifier.fillMaxWidth()) { Text("🎯  Kirim Jawaban") }
+                    }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (isCompleted) "✅ Sudah Dikumpulkan" else "🎯  Kirim Jawaban")
+                    }
                 }
             }
         }
