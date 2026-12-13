@@ -340,20 +340,8 @@ private fun TeacherScreen(
             }
         }
         db.collection("pengumpulan").addSnapshotListener { snap, _ ->
-            val rows = snap?.documents.orEmpty()
-            submissions = rows.map { it.data.orEmpty() + ("_id" to it.id) + ("nilai" to 0) + ("bintang" to 0) + ("benar" to false) }
-            rows.forEach { submission ->
-                val qid = submission.getString("soalId") ?: return@forEach
-                db.collection("kunci_soal").document(qid).get().addOnSuccessListener { keyDoc ->
-                    val correct = submission.getString("jawaban").orEmpty() == keyDoc.getString("jawaban").orEmpty()
-                    submissions = submissions.map { row ->
-                        if (row["_id"] == submission.id) row + mapOf(
-                            "nilai" to if (correct) 100 else 0,
-                            "bintang" to if (correct) 3 else 0,
-                            "benar" to correct
-                        ) else row
-                    }
-                }
+            submissions = snap?.documents.orEmpty().map { doc ->
+                doc.data.orEmpty() + ("_id" to doc.id)
             }
         }
         db.collection("materi").addSnapshotListener { snap, _ ->
@@ -864,23 +852,17 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
                         val selected = selectedAnswers[qid]
                         if (selected == null) status = "Pilih jawaban terlebih dahulu."
                         else {
-                            val submissionId = "${qid}_${uid}"
-                            val questionTitle = q["judul"]?.toString() ?: "Tugas"
-                            // Perangkat siswa hanya mengirim pilihan. Kunci dan penilaian
-                            // tetap berada pada akun guru, tidak pernah dibaca oleh siswa.
-                            val payload = mapOf(
-                                "soalId" to qid,
-                                "judulSoal" to questionTitle,
-                                "namaSiswa" to studentName,
-                                "siswaUid" to uid,
-                                "jawaban" to selected,
-                                "submittedAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
-                            )
-                            db.collection("pengumpulan").document(submissionId).set(payload)
+                            // Kirim jawaban ke Cloud Function agar kunci tetap rahasia
+                            // dan nilai/bintang dihitung serta disimpan di server.
+                            com.google.firebase.functions.FirebaseFunctions.getInstance("asia-southeast2")
+                                .getHttpsCallable("submitAnswer")
+                                .call(mapOf("questionId" to qid, "answer" to selected))
                                 .addOnSuccessListener {
-                                    status = "Jawaban berhasil dikirim! Guru akan memeriksa hasil belajarmu. ⭐"
+                                    status = "Jawaban berhasil diperiksa! Nilai dan bintangmu sudah tersimpan. ⭐"
                                 }
-                                .addOnFailureListener { status = "Gagal mengirim jawaban: ${it.localizedMessage}" }
+                                .addOnFailureListener { error ->
+                                    status = "Gagal mengirim/memeriksa jawaban: ${error.localizedMessage}"
+                                }
                         }
                     }, modifier = Modifier.fillMaxWidth()) {
                         Text(if (isCompleted) "✅ Sudah Dikumpulkan" else "🎯  Kirim Jawaban")
@@ -924,7 +906,7 @@ private fun StudentBottomPage(tab: String, name: String, stars: Int, completed: 
                 items(history) { row ->
                     SectionCard("📝 " + (row["judulSoal"]?.toString() ?: "Tugas")) {
                         Text("Jawaban: ${row["jawaban"] ?: "-"}", color = Navy)
-                        Text("Nilai: ${row["nilai"] ?: "Menunggu pemeriksaan"}", color = Blue, fontWeight = FontWeight.Bold)
+                        Text("Nilai: ${row["nilai"] ?: "Belum tersedia"}", color = Blue, fontWeight = FontWeight.Bold)
                         Text("Bintang: ⭐ ${row["bintang"] ?: 0}", color = Navy)
                     }
                 }
