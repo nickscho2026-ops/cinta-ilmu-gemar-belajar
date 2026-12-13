@@ -701,24 +701,30 @@ private fun TeacherScreen(
 
 @Composable
 private fun TeacherHeroCard(submissions: Int, materials: Int, tasks: Int) {
-    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1479E8)), shape = RoundedCornerShape(26.dp)) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF126FE0)), shape = RoundedCornerShape(28.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(shape = RoundedCornerShape(50), color = Color.White) {
-                    Text("👨🏻‍🏫", modifier = Modifier.padding(10.dp), fontSize = 31.sp)
+                    Text("👨🏻‍🏫", modifier = Modifier.padding(11.dp), fontSize = 32.sp)
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Selamat datang, Bapak/Ibu Guru!", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-                    Text("Dashboard Kelas 2 • Cinta Ilmu", color = Color(0xFFE6F2FF), fontSize = 12.sp)
+                    Text("Halo, Bapak/Ibu Guru! 👋", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                    Text("Dashboard Guru • Kelas 2 SD", color = Color(0xFFE6F2FF), fontSize = 12.sp)
                 }
-                Text("⚙️", fontSize = 24.sp)
+                Text("🌟", fontSize = 26.sp)
             }
-            Text("Terima kasih sudah membimbing anak-anak hebat hari ini. 🌈", color = Color.White, fontSize = 13.sp)
+            Text("Bersama kita bantu anak-anak tumbuh menjadi hebat!", color = Color.White, fontSize = 13.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TeacherMiniStat("📚", materials.toString(), "Materi", Modifier.weight(1f))
                 TeacherMiniStat("🧩", tasks.toString(), "Tugas", Modifier.weight(1f))
                 TeacherMiniStat("📝", submissions.toString(), "Jawaban", Modifier.weight(1f))
+            }
+            Surface(color = Color(0xFF0D5FC6), shape = RoundedCornerShape(14.dp)) {
+                Text("✨ Pantau tugas • Periksa hasil • Dampingi belajar", modifier = Modifier.fillMaxWidth().padding(10.dp),
+                    color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
     }
@@ -994,25 +1000,32 @@ private fun StudentBottomPage(tab: String, name: String, stars: Int, completed: 
 
 @Composable
 private fun StudentWelcomeCard(name: String, stars: Int, completed: Int) {
-    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1479E8)), shape = RoundedCornerShape(26.dp)) {
-        Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1479E8)), shape = RoundedCornerShape(28.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(shape = RoundedCornerShape(50), color = Color.White) {
-                    Text("👧🏻", modifier = Modifier.padding(10.dp), fontSize = 31.sp)
+                    Text("👧🏻", modifier = Modifier.padding(11.dp), fontSize = 32.sp)
                 }
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f)) {
                     Text("Halo, $name! 👋", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Siswa Hebat • Kelas 2 SD", color = Color(0xFFE7F2FF), fontSize = 12.sp)
+                    Text("Siswa Hebat • Kelas 2A", color = Color(0xFFE7F2FF), fontSize = 12.sp)
                 }
                 Surface(color = Color(0xFFFFF1BD), shape = RoundedCornerShape(18.dp)) {
-                    Text("⭐ $stars", modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp), color = Navy, fontWeight = FontWeight.ExtraBold)
+                    Text("⭐ $stars", modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp), color = Navy, fontWeight = FontWeight.ExtraBold)
                 }
             }
-            Text("Progres Belajar", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                LinearProgressIndicator(progress = { (completed.coerceAtMost(10) / 10f) }, modifier = Modifier.weight(1f).height(10.dp), color = Color(0xFF20D45A), trackColor = Color(0xFFB9D8FF))
-                Text("${(completed.coerceAtMost(10) * 10)}%", color = Color.White, fontWeight = FontWeight.Bold)
+            Surface(color = Color(0xFFEAF4FF), shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Progres Belajar", color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                        Text("${(completed.coerceAtMost(10) * 10)}%", color = Blue, fontWeight = FontWeight.ExtraBold)
+                    }
+                    LinearProgressIndicator(progress = { (completed.coerceAtMost(10) / 10f) },
+                        modifier = Modifier.fillMaxWidth().height(11.dp), color = Color(0xFF20C65A), trackColor = Color.White)
+                    Text("$completed dari 10 tugas selesai • Semangat terus! 🌈", color = Navy, fontSize = 11.sp)
+                }
             }
         }
     }
@@ -1066,11 +1079,20 @@ private fun SectionCard(title: String, content: @Composable ColumnScope.() -> Un
 
 @Composable
 private fun HeaderCard(title: String, subtitle: String) {
-    Card(colors = CardDefaults.cardColors(containerColor = Navy), shape = RoundedCornerShape(22.dp)) {
-        Column(Modifier.fillMaxWidth().padding(20.dp)) {
-            Text("📚 CINTA ILMU", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Text(title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-            Text(subtitle, color = Color(0xFFD9E8FF))
+    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1479E8)), shape = RoundedCornerShape(28.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("📚", fontSize = 22.sp)
+                Text("CINTA ILMU", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                Spacer(Modifier.weight(1f))
+                Text("🌈", fontSize = 25.sp)
+            }
+            Text(title, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+            Text(subtitle, color = Color(0xFFEAF4FF), fontSize = 15.sp)
+            Text("⭐ Terus berusaha, kamu pasti bisa! ⭐", color = Color(0xFFFFF1BD),
+                fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
