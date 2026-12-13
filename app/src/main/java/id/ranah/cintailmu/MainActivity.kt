@@ -627,13 +627,58 @@ private fun TeacherScreen(
                 else "Belum ada jawaban untuk mata pelajaran ini.", color = Color.Gray)
         }
         items(visibleSubmissions) { item ->
-            Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                    Text(item["namaSiswa"]?.toString() ?: "Siswa", color = Navy, fontWeight = FontWeight.Bold)
-                    Text(item["judulSoal"]?.toString() ?: "Tugas")
-                    Text("Jawaban: ${item["jawaban"] ?: "-"}")
-                    Text("Nilai: ${item["nilai"] ?: "Menunggu"}", color = Blue, fontWeight = FontWeight.Bold)
-                    Text("Bintang: ⭐ ${item["bintang"] ?: 0}")
+            var scoreText by remember(item["_id"]) {
+                mutableStateOf((item["nilai"] as? Number)?.toInt()?.toString() ?: "")
+            }
+            val alreadyChecked = item["statusPemeriksaan"]?.toString() == "diperiksa"
+            Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("👧  ${item["namaSiswa"]?.toString() ?: "Siswa"}", color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                    Text("📚  ${item["judulSoal"]?.toString() ?: "Tugas"}", color = Navy)
+                    Text("Jawaban siswa: ${item["jawaban"] ?: "-"}", color = Navy)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Nilai: ${item["nilai"] ?: "Belum diperiksa"}", color = Blue, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(12.dp))
+                        Text("⭐ ${item["bintang"] ?: 0}", color = Navy, fontWeight = FontWeight.Bold)
+                    }
+                    if (alreadyChecked) {
+                        Text("✅ Sudah diperiksa guru", color = Color(0xFF16845B), fontWeight = FontWeight.SemiBold)
+                    } else {
+                        Text("📝 Periksa jawaban dan berikan nilai", color = Navy, fontWeight = FontWeight.SemiBold)
+                    }
+                    OutlinedTextField(
+                        value = scoreText,
+                        onValueChange = { scoreText = it.filter(Char::isDigit).take(3) },
+                        label = { Text("Nilai siswa (0–100)") },
+                        supportingText = { Text("Masukkan nilai hasil pemeriksaan guru.") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Button(
+                        onClick = {
+                            val score = scoreText.toIntOrNull()
+                            val submissionId = item["_id"]?.toString().orEmpty()
+                            if (score == null || score !in 0..100) {
+                                status = "Nilai harus berupa angka 0 sampai 100."
+                            } else if (submissionId.isBlank()) {
+                                status = "ID pengumpulan tidak ditemukan."
+                            } else {
+                                FirebaseFunctions.getInstance("asia-southeast2")
+                                    .getHttpsCallable("gradeSubmission")
+                                    .call(mapOf("submissionId" to submissionId, "score" to score))
+                                    .addOnSuccessListener {
+                                        status = "Nilai ${item["namaSiswa"] ?: "siswa"} berhasil disimpan. ⭐"
+                                    }
+                                    .addOnFailureListener { error ->
+                                        status = "Gagal menyimpan pemeriksaan: ${error.localizedMessage}"
+                                    }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (alreadyChecked) "Simpan Perubahan Nilai" else "✅ Simpan Pemeriksaan")
+                    }
                 }
             }
         }
