@@ -408,9 +408,12 @@ private fun TeacherScreen(
                             optionB = q["pilihanB"]?.toString().orEmpty()
                             optionC = q["pilihanC"]?.toString().orEmpty()
                             optionD = q["pilihanD"]?.toString().orEmpty()
-                            answer = q["kunciJawaban"]?.toString().orEmpty()
+                            answer = ""
+                            db.collection("kunci_soal").document(q["_id"]?.toString().orEmpty()).get()
+                                .addOnSuccessListener { keyDoc -> answer = keyDoc.getString("jawaban").orEmpty() }
+                                .addOnFailureListener { status = "Kunci jawaban tidak dapat dimuat: ${it.localizedMessage}" }
                             subject = q["mapel"]?.toString() ?: subjects.first()
-                            status = "Soal dimuat. Edit isian lalu tekan Simpan perubahan soal."
+                            status = "Soal dimuat. Tunggu kunci jawaban terisi, lalu edit dan simpan."
                         }) { Text("Muat/Edit") }
                         TextButton(onClick = {
                             val qid = q["_id"]?.toString() ?: return@TextButton
