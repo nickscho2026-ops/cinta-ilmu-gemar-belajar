@@ -12,6 +12,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
@@ -190,35 +192,53 @@ private fun LoginScreen(
     password: String, onPassword: (String) -> Unit, message: String,
     onStudentLogin: () -> Unit, onTeacherLogin: () -> Unit
 ) {
-    Column(Modifier.fillMaxSize().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text("🌈📚✨", fontSize = 48.sp)
-        Text("Cinta Ilmu", fontSize = 32.sp, color = Navy, fontWeight = FontWeight.ExtraBold)
-        Text("Belajar Seru, Jadi Anak Hebat!", color = Blue, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        Surface(color = Sunshine, shape = RoundedCornerShape(50)) { Text("⭐ PETUALANGAN BELAJAR KELAS 2 ⭐", modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp), color = Navy, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
-        Spacer(Modifier.height(24.dp))
-        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Ayo mulai belajar! 🚀", fontSize = 22.sp, color = Navy, fontWeight = FontWeight.ExtraBold)
-                Text("Pilih cara masuk sesuai akunmu.", color = Color.Gray, fontSize = 13.sp)
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(30.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF1479E8))) {
+            Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text("🌈 📚 ✨", fontSize = 38.sp)
+                Text("Cinta Ilmu", fontSize = 34.sp, color = Color.White, fontWeight = FontWeight.ExtraBold)
+                Text("GEMAR BELAJAR • KELAS 2 SD", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text("Belajar Hari Ini, Untuk Masa Depan Kita!", color = Color.White, fontSize = 14.sp)
+                Text("👦🏻       👧🏻       🏫", fontSize = 36.sp)
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        Surface(color = Sunshine, shape = RoundedCornerShape(50)) {
+            Text("⭐ PETUALANGAN BELAJAR DIMULAI ⭐", modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
+                color = Navy, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(16.dp))
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White)) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                Text("Ayo mulai belajar! 🚀", fontSize = 23.sp, color = Navy, fontWeight = FontWeight.ExtraBold)
+                Text("Pilih pintu masuk sesuai akunmu.", color = Color.Gray, fontSize = 14.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = role == "siswa", onClick = { onRole("siswa") }, label = { Text("Siswa") })
-                    FilterChip(selected = role == "guru", onClick = { onRole("guru") }, label = { Text("Guru") })
+                    FilterChip(selected = role == "siswa", onClick = { onRole("siswa") }, label = { Text("🎒 Siswa") })
+                    FilterChip(selected = role == "guru", onClick = { onRole("guru") }, label = { Text("👩‍🏫 Guru") })
                 }
                 if (role == "siswa") {
                     OutlinedTextField(userId, onUserId, label = { Text("User ID dari guru") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(pin, onPin, label = { Text("PIN 4–8 angka") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth())
-                    Button(onClick = onStudentLogin, modifier = Modifier.fillMaxWidth()) { Text("🚀  Ayo Belajar!") }
+                    Button(onClick = onStudentLogin, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(18.dp)) { Text("🚀  Ayo Belajar!", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
                 } else {
                     Text("Aktivasi pertama memerlukan akun Email/Password guru Firebase. Setelah itu, login guru menggunakan biometrik.", color = Color.DarkGray, fontSize = 13.sp)
                     OutlinedTextField(email, onEmail, label = { Text("Email guru (aktivasi pertama)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(password, onPassword, label = { Text("Password Firebase") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-                    Button(onClick = onTeacherLogin, modifier = Modifier.fillMaxWidth()) { Text("🔐  Masuk Guru") }
+                    Button(onClick = onTeacherLogin, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(18.dp)) { Text("🔐  Masuk Guru", fontSize = 17.sp) }
                 }
                 if (message.isNotBlank()) Text(message, color = Color(0xFFB3261E), fontSize = 13.sp)
             }
         }
         Spacer(Modifier.height(16.dp))
-        Text("💡 Rajin belajar, berani mencoba, pantang menyerah!", color = Navy, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        Text("💡 Rajin belajar • Berani mencoba • Pantang menyerah!", color = Navy, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        Text("Didampingi guru, tumbuh menjadi anak hebat 🌟", color = Blue, fontSize = 12.sp)
     }
 }
 
