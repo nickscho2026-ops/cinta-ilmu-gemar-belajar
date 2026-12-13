@@ -87,7 +87,7 @@ private fun CintaIlmuApp(biometric: ((Boolean, String) -> Unit) -> Unit) {
     var pin by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    val functions = remember { FirebaseFunctions.getInstance() }
+    val functions = remember { FirebaseFunctions.getInstance("asia-southeast2") }
     var message by remember { mutableStateOf("") }
     var studentName by remember { mutableStateOf("") }
 
