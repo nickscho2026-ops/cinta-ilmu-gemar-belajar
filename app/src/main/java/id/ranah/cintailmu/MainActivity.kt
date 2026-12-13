@@ -1,11 +1,14 @@
 package id.ranah.cintailmu
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,12 +26,18 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.storage.FirebaseStorage
 import java.security.MessageDigest
+import java.util.UUID
 
 private val Navy = Color(0xFF142B52)
 private val Blue = Color(0xFF2878D0)
 private val Page = Color(0xFFF3F6FC)
-private val Subjects = listOf("Bahasa Indonesia", "Matematika", "Pendidikan Pancasila", "IPAS", "Seni dan Budaya", "PJOK")
+private val subjects = listOf("Bahasa Indonesia", "Matematika", "Pendidikan Pancasila", "IPAS", "Seni dan Budaya", "PJOK")
 
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -37,142 +46,160 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun authenticateTeacher(onResult: (Boolean, String) -> Unit) {
-        val authenticators = BiometricManager.Authenticators.BIOMETRIC_WEAK
         val manager = BiometricManager.from(this)
-        when (manager.canAuthenticate(authenticators)) {
-            BiometricManager.BIOMETRIC_SUCCESS -> Unit
-            BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> {
-                onResult(false, "Daftarkan sidik jari atau wajah di pengaturan keamanan HP terlebih dahulu.")
-                return
-            }
-            BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> {
-                onResult(false, "HP ini tidak memiliki sensor biometrik yang didukung.")
-                return
-            }
-            BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE -> {
-                onResult(false, "Sensor biometrik sedang tidak tersedia. Coba lagi.")
-                return
-            }
-            else -> {
-                onResult(false, "Biometrik belum siap digunakan di perangkat ini.")
-                return
-            }
+        val authenticators = BiometricManager.Authenticators.BIOMETRIC_WEAK
+        if (manager.canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
+            onResult(false, "Aktifkan sidik jari atau wajah di pengaturan keamanan HP.")
+            return
         }
         val prompt = BiometricPrompt(this, mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
-            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                onResult(true, "")
-            }
-            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                onResult(false, errString.toString())
-            }
-            override fun onAuthenticationFailed() {
-                Toast.makeText(this@MainActivity, "Biometrik tidak cocok. Coba lagi.", Toast.LENGTH_SHORT).show()
-            }
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onResult(true, "")
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) = onResult(false, errString.toString())
         })
-        val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("Login Guru")
-            .setSubtitle("Gunakan sidik jari atau pengenalan wajah")
-            .setAllowedAuthenticators(authenticators)
-            .setNegativeButtonText("Batal")
-            .build()
-        prompt.authenticate(info)
+        prompt.authenticate(
+            BiometricPrompt.PromptInfo.Builder()
+                .setTitle("Verifikasi Guru")
+                .setSubtitle("Gunakan sidik jari atau wajah")
+                .setAllowedAuthenticators(authenticators)
+                .setNegativeButtonText("Batal")
+                .build()
+        )
     }
 }
 
-private fun pinHash(pin: String): String =
-    MessageDigest.getInstance("SHA-256").digest(pin.toByteArray()).joinToString("") { "%02x".format(it) }
-
-private fun studentPrefs(context: android.content.Context) =
-    context.getSharedPreferences("cinta_ilmu_students", android.content.Context.MODE_PRIVATE)
+private fun studentEmail(id: String) = "${id.trim().lowercase()}@siswa.cintailmu.local"
+private fun pinHash(pin: String) = MessageDigest.getInstance("SHA-256")
+    .digest(pin.toByteArray()).joinToString("") { "%02x".format(it) }
 
 @Composable
-private fun CintaIlmuApp(authenticateTeacher: ((Boolean, String) -> Unit) -> Unit) {
+private fun CintaIlmuApp(biometric: ((Boolean, String) -> Unit) -> Unit) {
     val context = LocalContext.current
+    val auth = remember { FirebaseAuth.getInstance() }
+    val db = remember { FirebaseFirestore.getInstance() }
     var page by remember { mutableStateOf("login") }
     var role by remember { mutableStateOf("siswa") }
     var userId by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
-    var signedStudent by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
-    var refresh by remember { mutableIntStateOf(0) }
+    var studentName by remember { mutableStateOf("") }
+
     MaterialTheme(colorScheme = lightColorScheme(primary = Navy, secondary = Blue, background = Page)) {
         Surface(Modifier.fillMaxSize(), color = Page) {
             when (page) {
                 "login" -> LoginScreen(
                     role, { role = it; message = "" }, userId, { userId = it },
-                    pin, { pin = it }, message,
+                    pin, { pin = it }, email, { email = it }, password, { password = it }, message,
                     onStudentLogin = {
-                        val prefs = studentPrefs(context)
-                        val stored = prefs.getString("student_${userId.trim()}", null)
-                        val disabled = prefs.getBoolean("disabled_${userId.trim()}", false)
-                        if (stored != null && stored == pinHash(pin) && !disabled) {
-                            signedStudent = userId.trim()
-                            page = "student"
-                            message = ""
-                            pin = ""
-                        } else message = "User ID atau PIN salah, atau akun dinonaktifkan."
+                        auth.signInWithEmailAndPassword(studentEmail(userId), pin)
+                            .addOnSuccessListener { result ->
+                                val uid = result.user?.uid ?: return@addOnSuccessListener
+                                db.collection("users").document(uid).get().addOnSuccessListener { profile ->
+                                    if (profile.getString("role") == "siswa") {
+                                        studentName = profile.getString("nama") ?: userId
+                                        page = "student"; message = ""; pin = ""
+                                    } else { auth.signOut(); message = "Akun siswa tidak ditemukan." }
+                                }.addOnFailureListener { message = "Gagal membaca profil: ${it.localizedMessage}" }
+                            }.addOnFailureListener { message = "User ID atau PIN salah. Periksa kembali." }
                     },
                     onTeacherLogin = {
-                        authenticateTeacher { ok, error ->
-                            if (ok) { page = "teacher"; message = "" }
-                            else message = error
+                        val current = auth.currentUser
+                        if (current != null) {
+                            db.collection("users").document(current.uid).get().addOnSuccessListener { profile ->
+                                if (profile.getString("role") == "guru") {
+                                    biometric { ok, error -> if (ok) page = "teacher" else message = error }
+                                } else { auth.signOut(); message = "Masuk dengan akun guru terlebih dahulu." }
+                            }.addOnFailureListener { message = "Tidak dapat memeriksa akun guru." }
+                        } else if (email.isBlank() || password.isBlank()) {
+                            message = "Masukkan email dan password Firebase guru untuk aktivasi pertama."
+                        } else {
+                            auth.signInWithEmailAndPassword(email.trim(), password)
+                                .addOnSuccessListener { result ->
+                                    val uid = result.user?.uid ?: return@addOnSuccessListener
+                                    db.collection("users").document(uid).set(
+                                        mapOf("role" to "guru", "email" to email.trim(), "updatedAt" to FieldValue.serverTimestamp())
+                                    ).addOnSuccessListener {
+                                        biometric { ok, error -> if (ok) page = "teacher" else message = error }
+                                    }.addOnFailureListener { message = "Profil guru gagal disimpan: ${it.localizedMessage}" }
+                                }.addOnFailureListener { message = "Login Firebase gagal. Periksa email dan password." }
                         }
                     }
                 )
                 "teacher" -> TeacherScreen(
-                    refresh, onAdd = { id, newPin ->
-                        val key = "student_${id.trim()}"
-                        studentPrefs(context).edit().putString(key, pinHash(newPin))
-                            .putBoolean("disabled_${id.trim()}", false).apply()
-                        refresh++
+                    db = db,
+                    onCreateStudent = { id, name, studentPin, done ->
+                        createStudentAccount(context, id, name, studentPin) { ok, info -> done(ok, info) }
                     },
-                    onDisable = { id, disabled ->
-                        studentPrefs(context).edit().putBoolean("disabled_$id", disabled).apply()
-                        refresh++
-                    },
-                    onDelete = { id ->
-                        studentPrefs(context).edit().remove("student_$id").remove("disabled_$id").apply()
-                        refresh++
-                    },
-                    onLogout = { page = "login"; role = "siswa"; userId = ""; pin = "" }
+                    onLogout = { auth.signOut(); page = "login"; role = "siswa"; email = ""; password = "" }
                 )
-                "student" -> StudentScreen(signedStudent) { page = "login"; signedStudent = ""; userId = ""; pin = "" }
+                "student" -> StudentScreen(
+                    db = db, storage = FirebaseStorage.getInstance(), studentName = studentName,
+                    uid = auth.currentUser?.uid ?: "",
+                    onLogout = { auth.signOut(); page = "login"; userId = ""; pin = "" }
+                )
             }
         }
+    }
+}
+
+private fun createStudentAccount(
+    context: android.content.Context, id: String, name: String, pin: String,
+    done: (Boolean, String) -> Unit
+) {
+    try {
+        val appName = "studentCreator"
+        val app = FirebaseApp.getApps(context).firstOrNull { it.name == appName }
+            ?: FirebaseApp.initializeApp(context, FirebaseApp.getInstance().options, appName)
+        val secondaryAuth = FirebaseAuth.getInstance(app)
+        secondaryAuth.createUserWithEmailAndPassword(studentEmail(id), pin)
+            .addOnSuccessListener { result ->
+                val uid = result.user?.uid ?: run { done(false, "UID siswa tidak tersedia."); return@addOnSuccessListener }
+                FirebaseFirestore.getInstance().collection("users").document(uid).set(
+                    mapOf("role" to "siswa", "userId" to id.trim(), "nama" to name.trim(),
+                        "pinHash" to pinHash(pin), "createdAt" to FieldValue.serverTimestamp())
+                ).addOnSuccessListener {
+                    secondaryAuth.signOut()
+                    done(true, "Akun siswa berhasil dibuat.")
+                }.addOnFailureListener { error ->
+                    result.user?.delete()
+                    secondaryAuth.signOut()
+                    done(false, "Gagal menyimpan profil siswa: ${error.localizedMessage}")
+                }
+            }.addOnFailureListener { done(false, "Gagal membuat akun: ${it.localizedMessage}") }
+    } catch (error: Exception) {
+        done(false, "Firebase belum siap: ${error.localizedMessage}")
     }
 }
 
 @Composable
 private fun LoginScreen(
     role: String, onRole: (String) -> Unit, userId: String, onUserId: (String) -> Unit,
-    pin: String, onPin: (String) -> Unit, message: String,
+    pin: String, onPin: (String) -> Unit, email: String, onEmail: (String) -> Unit,
+    password: String, onPassword: (String) -> Unit, message: String,
     onStudentLogin: () -> Unit, onTeacherLogin: () -> Unit
 ) {
-    Column(
-        Modifier.fillMaxSize().padding(22.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
+    Column(Modifier.fillMaxSize().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Text("📚", fontSize = 54.sp)
         Text("Cinta Ilmu", fontSize = 30.sp, color = Navy, fontWeight = FontWeight.ExtraBold)
         Text("Gemar Belajar • Kelas 2 SD", color = Blue, fontSize = 15.sp)
-        Spacer(Modifier.height(26.dp))
+        Spacer(Modifier.height(24.dp))
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Masuk ke aplikasi", fontSize = 21.sp, color = Navy, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = role == "siswa", onClick = { onRole("siswa") }, label = { Text("Siswa") })
                     FilterChip(selected = role == "guru", onClick = { onRole("guru") }, label = { Text("Guru") })
                 }
                 if (role == "siswa") {
-                    OutlinedTextField(value = userId, onValueChange = onUserId, label = { Text("User ID dari guru") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = pin, onValueChange = onPin, label = { Text("PIN") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(userId, onUserId, label = { Text("User ID dari guru") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(pin, onPin, label = { Text("PIN 4–8 angka") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth())
                     Button(onClick = onStudentLogin, modifier = Modifier.fillMaxWidth()) { Text("Masuk sebagai Siswa") }
-                    Text("Minta User ID dan PIN kepada guru.", color = Color.Gray, fontSize = 12.sp)
                 } else {
-                    Text("Guru masuk menggunakan biometrik yang tersedia di HP (sidik jari atau wajah).", color = Color.DarkGray)
-                    Button(onClick = onTeacherLogin, modifier = Modifier.fillMaxWidth()) { Text("🔐  Login Guru dengan Biometrik") }
-                    Text("Pastikan biometrik guru sudah didaftarkan di pengaturan keamanan Android.", color = Color.Gray, fontSize = 12.sp)
+                    Text("Aktivasi pertama memerlukan akun Email/Password guru Firebase. Setelah itu, login guru menggunakan biometrik.", color = Color.DarkGray, fontSize = 13.sp)
+                    OutlinedTextField(email, onEmail, label = { Text("Email guru (aktivasi pertama)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(password, onPassword, label = { Text("Password Firebase") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
+                    Button(onClick = onTeacherLogin, modifier = Modifier.fillMaxWidth()) { Text("🔐  Login / Verifikasi Biometrik") }
                 }
                 if (message.isNotBlank()) Text(message, color = Color(0xFFB3261E), fontSize = 13.sp)
             }
@@ -184,83 +211,213 @@ private fun LoginScreen(
 
 @Composable
 private fun TeacherScreen(
-    refresh: Int, onAdd: (String, String) -> Unit,
-    onDisable: (String, Boolean) -> Unit, onDelete: (String) -> Unit, onLogout: () -> Unit
+    db: FirebaseFirestore,
+    onCreateStudent: (String, String, String, (Boolean, String) -> Unit) -> Unit,
+    onLogout: () -> Unit
 ) {
     val context = LocalContext.current
-    val students = remember(refresh) {
-        studentPrefs(context).all.keys.filter { it.startsWith("student_") }.map { it.removePrefix("student_") }.sorted()
-    }
     var id by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            HeaderCard("Dashboard Guru", "Kelola akun siswa kelas 2 SD")
+    var title by remember { mutableStateOf("") }
+    var subject by remember { mutableStateOf(subjects.first()) }
+    var semester by remember { mutableStateOf("1") }
+    var questionTitle by remember { mutableStateOf("") }
+    var question by remember { mutableStateOf("") }
+    var answer by remember { mutableStateOf("") }
+    var optionA by remember { mutableStateOf("") }
+    var optionB by remember { mutableStateOf("") }
+    var optionC by remember { mutableStateOf("") }
+    var optionD by remember { mutableStateOf("") }
+    var status by remember { mutableStateOf("") }
+    var submissions by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+
+    LaunchedEffect(Unit) {
+        db.collection("pengumpulan").addSnapshotListener { snap, _ ->
+            submissions = snap?.documents?.map { it.data.orEmpty() + ("_id" to it.id) } ?: emptyList()
         }
+    }
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { HeaderCard("Dashboard Guru", "Kelola kelas, materi, soal, dan hasil belajar") }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(20.dp)) {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Buat akun siswa", fontWeight = FontWeight.Bold, fontSize = 19.sp, color = Navy)
-                    OutlinedTextField(value = id, onValueChange = { id = it }, label = { Text("User ID siswa") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = pin, onValueChange = { pin = it.filter(Char::isDigit).take(8) }, label = { Text("PIN angka (4–8 digit)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-                    Button(onClick = {
-                        if (id.trim().length < 3 || pin.length !in 4..8) {
-                            Toast.makeText(context, "User ID minimal 3 karakter dan PIN 4–8 angka.", Toast.LENGTH_LONG).show()
-                        } else {
-                            onAdd(id.trim(), pin)
-                            Toast.makeText(context, "Akun siswa disimpan di perangkat ini.", Toast.LENGTH_SHORT).show()
-                            id = ""; pin = ""
-                        }
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Simpan Akun Siswa") }
-                    Text("Jika User ID sudah ada, menyimpan ulang akan mengganti PIN.", color = Color.Gray, fontSize = 12.sp)
-                }
-            }
-        }
-        item { Text("Daftar siswa (${students.size})", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Navy) }
-        if (students.isEmpty()) item { Text("Belum ada akun siswa. Buat akun pertama di atas.", color = Color.Gray) }
-        items(students) { student ->
-            val disabled = studentPrefs(context).getBoolean("disabled_$student", false)
-            Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
-                Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                    Text(student, fontWeight = FontWeight.Bold, color = Navy, fontSize = 17.sp)
-                    Text(if (disabled) "Akun dinonaktifkan" else "Akun aktif", color = if (disabled) Color.Red else Color(0xFF27834A))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { onDisable(student, !disabled) }) { Text(if (disabled) "Aktifkan" else "Nonaktifkan") }
-                        TextButton(onClick = {
-                            onDelete(student)
-                            Toast.makeText(context, "Akun dihapus.", Toast.LENGTH_SHORT).show()
-                        }) { Text("Hapus", color = Color.Red) }
+            SectionCard("Buat akun siswa") {
+                OutlinedTextField(id, { id = it.filter { c -> c.isLetterOrDigit() || c == '_' }.take(24) }, label = { Text("User ID") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(name, { name = it }, label = { Text("Nama siswa") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(8) }, label = { Text("PIN 4–8 angka") }, modifier = Modifier.fillMaxWidth(), singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
+                Button(onClick = {
+                    if (id.length < 3 || name.isBlank() || pin.length !in 4..8) status = "Lengkapi User ID, nama, dan PIN 4–8 angka."
+                    else onCreateStudent(id, name, pin) { ok, msg ->
+                        status = msg
+                        if (ok) { id = ""; name = ""; pin = "" }
                     }
-                }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Buat akun siswa") }
             }
         }
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE5F0FF))) {
-                Text("Catatan: versi awal ini menyimpan akun di HP guru. Sinkronisasi online, unggah materi, pengumpulan tugas, dan nilai lintas perangkat perlu dihubungkan ke server/database sebelum dipakai oleh kelas sebenarnya.", Modifier.padding(16.dp), color = Navy, fontSize = 13.sp)
+            SectionCard("Unggah materi pelajaran") {
+                OutlinedTextField(title, { title = it }, label = { Text("Judul materi") }, modifier = Modifier.fillMaxWidth())
+                SubjectPicker(subject) { subject = it }
+                OutlinedTextField(semester, { semester = it }, label = { Text("Semester") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                var pickedUri by remember { mutableStateOf<Uri?>(null) }
+                val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { pickedUri = it }
+                OutlinedButton(onClick = { picker.launch(arrayOf("application/pdf", "image/*", "text/plain")) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (pickedUri == null) "Pilih file materi (PDF / gambar)" else "File terpilih: ${pickedUri?.lastPathSegment}")
+                }
+                Button(onClick = {
+                    val uri = pickedUri
+                    if (title.isBlank() || uri == null) status = "Isi judul dan pilih file materi."
+                    else {
+                        val docId = UUID.randomUUID().toString()
+                        val ref = FirebaseStorage.getInstance().reference.child("materi/$docId")
+                        ref.putFile(uri).continueWithTask { task ->
+                            if (!task.isSuccessful) throw task.exception ?: Exception("Upload gagal")
+                            ref.downloadUrl
+                        }.addOnSuccessListener { url ->
+                            db.collection("materi").document(docId).set(
+                                mapOf("judul" to title.trim(), "kelas" to "2", "mapel" to subject,
+                                    "semester" to semester, "fileUrl" to url.toString(),
+                                    "fileName" to (uri.lastPathSegment ?: "materi"),
+                                    "createdAt" to FieldValue.serverTimestamp())
+                            ).addOnSuccessListener { status = "Materi berhasil diunggah."; title = ""; pickedUri = null }
+                                .addOnFailureListener { status = "Gagal menyimpan materi: ${it.localizedMessage}" }
+                        }.addOnFailureListener { status = "Upload gagal: ${it.localizedMessage}" }
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Unggah materi") }
             }
         }
+        item {
+            SectionCard("Buat soal pilihan ganda") {
+                OutlinedTextField(questionTitle, { questionTitle = it }, label = { Text("Judul tugas") }, modifier = Modifier.fillMaxWidth())
+                SubjectPicker(subject) { subject = it }
+                OutlinedTextField(question, { question = it }, label = { Text("Pertanyaan") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
+                OutlinedTextField(optionA, { optionA = it }, label = { Text("Pilihan A") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(optionB, { optionB = it }, label = { Text("Pilihan B") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(optionC, { optionC = it }, label = { Text("Pilihan C") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(optionD, { optionD = it }, label = { Text("Pilihan D") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(answer, { answer = it.uppercase().take(1) }, label = { Text("Kunci jawaban (A/B/C/D)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                Button(onClick = {
+                    if (questionTitle.isBlank() || question.isBlank() || listOf(optionA, optionB, optionC, optionD).any { it.isBlank() } || answer !in listOf("A", "B", "C", "D")) status = "Lengkapi soal dan kunci jawaban."
+                    else {
+                        db.collection("soal").add(mapOf("judul" to questionTitle, "kelas" to "2", "mapel" to subject,
+                            "pertanyaan" to question, "pilihanA" to optionA, "pilihanB" to optionB,
+                            "pilihanC" to optionC, "pilihanD" to optionD, "kunciJawaban" to answer,
+                            "createdAt" to FieldValue.serverTimestamp()))
+                            .addOnSuccessListener { status = "Soal berhasil diterbitkan."; questionTitle = ""; question = ""; optionA = ""; optionB = ""; optionC = ""; optionD = ""; answer = "" }
+                            .addOnFailureListener { status = "Gagal menyimpan soal: ${it.localizedMessage}" }
+                    }
+                }, modifier = Modifier.fillMaxWidth()) { Text("Terbitkan soal") }
+            }
+        }
+        item { Text("Jawaban siswa (${submissions.size})", color = Navy, fontWeight = FontWeight.Bold, fontSize = 20.sp) }
+        if (submissions.isEmpty()) item { Text("Belum ada jawaban yang dikumpulkan.", color = Color.Gray) }
+        items(submissions) { item ->
+            Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Text(item["namaSiswa"]?.toString() ?: "Siswa", color = Navy, fontWeight = FontWeight.Bold)
+                    Text(item["judulSoal"]?.toString() ?: "Tugas")
+                    Text("Jawaban: ${item["jawaban"] ?: "-"}")
+                    Text("Nilai: ${item["nilai"] ?: "Menunggu"}", color = Blue, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        if (status.isNotBlank()) item { Text(status, color = Blue, fontSize = 13.sp) }
         item { OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Keluar") } }
     }
 }
 
 @Composable
-private fun StudentScreen(studentId: String, onLogout: () -> Unit) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { HeaderCard("Halo, $studentId! 👋", "Selamat datang di ruang belajar") }
-        item { Text("Mata pelajaran kelas 2", fontWeight = FontWeight.Bold, fontSize = 20.sp, color = Navy) }
-        items(Subjects) { subject ->
-            Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
-                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("📘", fontSize = 25.sp)
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text(subject, fontWeight = FontWeight.Bold, color = Navy)
-                        Text("Materi dan latihan akan tampil setelah guru membagikannya.", fontSize = 12.sp, color = Color.Gray)
-                    }
+private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, studentName: String, uid: String, onLogout: () -> Unit) {
+    var materials by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var questions by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var selectedAnswers by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var status by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        db.collection("materi").addSnapshotListener { snap, _ ->
+            materials = snap?.documents?.map { it.data.orEmpty() + ("_id" to it.id) } ?: emptyList()
+        }
+        db.collection("soal").addSnapshotListener { snap, _ ->
+            questions = snap?.documents?.map { it.data.orEmpty() + ("_id" to it.id) } ?: emptyList()
+        }
+    }
+
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { HeaderCard("Halo, $studentName! 👋", "Ayo belajar dan kerjakan tugas hari ini.") }
+        item { Text("Materi pembelajaran", color = Navy, fontWeight = FontWeight.Bold, fontSize = 20.sp) }
+        if (materials.isEmpty()) item { Text("Belum ada materi. Tunggu guru mengunggah materi.", color = Color.Gray) }
+        items(materials) { material ->
+            Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                    Text(material["judul"]?.toString() ?: "Materi", color = Navy, fontWeight = FontWeight.Bold)
+                    Text("${material["mapel"] ?: ""} • Semester ${material["semester"] ?: ""}", color = Color.Gray, fontSize = 12.sp)
+                    val url = material["fileUrl"]?.toString().orEmpty()
+                    TextButton(onClick = {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        try { LocalContext.current.startActivity(intent) } catch (_: Exception) { status = "Tidak dapat membuka file." }
+                    }) { Text("Buka materi") }
                 }
             }
         }
+        item { Text("Tugas dan latihan", color = Navy, fontWeight = FontWeight.Bold, fontSize = 20.sp) }
+        if (questions.isEmpty()) item { Text("Belum ada tugas dari guru.", color = Color.Gray) }
+        items(questions) { q ->
+            val qid = q["_id"]?.toString() ?: return@items
+            var expanded by remember(qid) { mutableStateOf(false) }
+            Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(q["judul"]?.toString() ?: "Latihan", color = Navy, fontWeight = FontWeight.Bold)
+                    Text(q["mapel"]?.toString() ?: "")
+                    Text(q["pertanyaan"]?.toString() ?: "", fontWeight = FontWeight.Medium)
+                    listOf("A", "B", "C", "D").forEach { key ->
+                        val value = q["pilihan$key"]?.toString().orEmpty()
+                        if (value.isNotBlank()) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selected = selectedAnswers[qid] == key, onClick = { selectedAnswers = selectedAnswers + (qid to key) })
+                                Text("$key. $value")
+                            }
+                        }
+                    }
+                    Button(onClick = {
+                        val selected = selectedAnswers[qid]
+                        if (selected == null) status = "Pilih jawaban terlebih dahulu."
+                        else {
+                            val correct = selected == q["kunciJawaban"]?.toString()
+                            db.collection("pengumpulan").document("${qid}_$uid").set(
+                                mapOf("soalId" to qid, "judulSoal" to q["judul"], "namaSiswa" to studentName,
+                                    "siswaUid" to uid, "jawaban" to selected, "nilai" to if (correct) 100 else 0,
+                                    "benar" to correct, "submittedAt" to FieldValue.serverTimestamp())
+                            ).addOnSuccessListener { status = "Jawaban berhasil dikirim. Nilai: ${if (correct) 100 else 0}" }
+                                .addOnFailureListener { status = "Gagal mengirim jawaban: ${it.localizedMessage}" }
+                        }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("Kirim jawaban") }
+                }
+            }
+        }
+        if (status.isNotBlank()) item { Text(status, color = Blue, fontSize = 13.sp) }
         item { OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Keluar") } }
+    }
+}
+
+@Composable
+private fun SubjectPicker(value: String, onChange: (String) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth()) { Text("Mata pelajaran: $value") }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            subjects.forEach { subject -> DropdownMenuItem(text = { Text(subject) }, onClick = { onChange(subject); expanded = false }) }
+        }
+    }
+}
+
+@Composable
+private fun SectionCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(18.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Text(title, color = Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            content()
+        }
     }
 }
 
@@ -269,7 +426,7 @@ private fun HeaderCard(title: String, subtitle: String) {
     Card(colors = CardDefaults.cardColors(containerColor = Navy), shape = RoundedCornerShape(22.dp)) {
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
             Text("📚 CINTA ILMU", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            Text(title, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+            Text(title, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
             Text(subtitle, color = Color(0xFFD9E8FF))
         }
     }
