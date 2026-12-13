@@ -67,7 +67,8 @@ class MainActivity : FragmentActivity() {
     }
 }
 
-private fun studentEmail(id: String) = "${id.trim().lowercase()}@siswa.cintailmu.local"
+private fun studentEmail(id: String) = "${id.trim().lowercase()}@siswa.cintailmu.app"
+private fun studentPassword(id: String, pin: String) = "$pin#${id.trim().lowercase()}"
 private fun pinHash(pin: String) = MessageDigest.getInstance("SHA-256")
     .digest(pin.toByteArray()).joinToString("") { "%02x".format(it) }
 
@@ -92,7 +93,7 @@ private fun CintaIlmuApp(biometric: ((Boolean, String) -> Unit) -> Unit) {
                     role, { role = it; message = "" }, userId, { userId = it },
                     pin, { pin = it }, email, { email = it }, password, { password = it }, message,
                     onStudentLogin = {
-                        auth.signInWithEmailAndPassword(studentEmail(userId), pin)
+                        auth.signInWithEmailAndPassword(studentEmail(userId), studentPassword(userId, pin))
                             .addOnSuccessListener { result ->
                                 val uid = result.user?.uid ?: return@addOnSuccessListener
                                 db.collection("users").document(uid).get().addOnSuccessListener { profile ->
@@ -152,7 +153,7 @@ private fun createStudentAccount(
         val app = FirebaseApp.getApps(context).firstOrNull { it.name == appName }
             ?: FirebaseApp.initializeApp(context, FirebaseApp.getInstance().options, appName)
         val secondaryAuth = FirebaseAuth.getInstance(app)
-        secondaryAuth.createUserWithEmailAndPassword(studentEmail(id), pin)
+        secondaryAuth.createUserWithEmailAndPassword(studentEmail(id), studentPassword(id, pin))
             .addOnSuccessListener { result ->
                 val uid = result.user?.uid ?: run { done(false, "UID siswa tidak tersedia."); return@addOnSuccessListener }
                 FirebaseFirestore.getInstance().collection("users").document(uid).set(
