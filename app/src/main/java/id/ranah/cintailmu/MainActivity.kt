@@ -12,6 +12,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -475,6 +477,10 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
     var earnedStars by remember { mutableIntStateOf(0) }
     var completedTasks by remember { mutableIntStateOf(0) }
     var submissionHistory by remember { mutableStateOf<List<Map<String, Any>>>(emptyList()) }
+    var selectedSubject by remember { mutableStateOf("Semua") }
+    val subjectFilters = listOf("Semua") + subjects
+    val visibleMaterials = remember(materials, selectedSubject) { materials.filter { selectedSubject == "Semua" || it["mapel"]?.toString() == selectedSubject } }
+    val visibleQuestions = remember(questions, selectedSubject) { questions.filter { selectedSubject == "Semua" || it["mapel"]?.toString() == selectedSubject } }
     val completedQuestionIds = remember(submissionHistory) {
         submissionHistory.mapNotNull { it["soalId"]?.toString() }.toSet()
     }
@@ -496,6 +502,26 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { HeaderCard("Hai, $studentName! 👋", "Selamat datang di dunia ilmu. Yuk, jelajahi dan temukan hal baru! 🌟") }
+        item {
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFE7F4FF)), shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("🚀 Misi belajar hari ini", color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                    Text("Terus kumpulkan bintang dengan membaca materi dan mengerjakan latihan.", color = Navy, fontSize = 13.sp)
+                    LinearProgressIndicator(progress = { (completedTasks.coerceAtMost(10) / 10f) }, modifier = Modifier.fillMaxWidth(), color = Color(0xFF16A085), trackColor = Color.White)
+                    Text("$completedTasks tugas selesai • Target awal 10 tugas", color = Blue, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("🎨 Pilih petualangan mapel", color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    subjectFilters.forEach { subject ->
+                        FilterChip(selected = selectedSubject == subject, onClick = { selectedSubject = subject }, label = { Text(if (subject == "Semua") "🌈 Semua" else subject) })
+                    }
+                }
+            }
+        }
         item {
             Card(colors = CardDefaults.cardColors(containerColor = Sunshine), shape = RoundedCornerShape(20.dp)) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
@@ -522,8 +548,8 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
             }
         }
         item { Text("📚 Materi Petualangan", color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp) }
-        if (materials.isEmpty()) item { Text("Belum ada materi. Tunggu guru mengunggah materi.", color = Color.Gray) }
-        items(materials) { material ->
+        if (visibleMaterials.isEmpty()) item { Text(if (materials.isEmpty()) "Belum ada materi. Tunggu guru mengunggah materi." else "Belum ada materi untuk mapel ini. Coba pilih mapel lain ya! 😊", color = Color.Gray) }
+        items(visibleMaterials) { material ->
             Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
                     Text(material["judul"]?.toString() ?: "Materi", color = Navy, fontWeight = FontWeight.Bold)
@@ -543,8 +569,8 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
             }
         }
         item { Text("🧩 Tantangan & Latihan", color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp) }
-        if (questions.isEmpty()) item { Text("Belum ada tugas dari guru.", color = Color.Gray) }
-        items(questions) { q ->
+        if (visibleQuestions.isEmpty()) item { Text(if (questions.isEmpty()) "Belum ada tugas dari guru." else "Belum ada tantangan untuk mapel ini. Yuk pilih yang lain! 🌟", color = Color.Gray) }
+        items(visibleQuestions) { q ->
             val qid = q["_id"]?.toString() ?: return@items
             val isCompleted = qid in completedQuestionIds
             Card(colors = CardDefaults.cardColors(containerColor = if (isCompleted) Color(0xFFEAF7EF) else Color.White), shape = RoundedCornerShape(18.dp)) {
