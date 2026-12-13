@@ -1,0 +1,52 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function isTeacher() {
+      return signedIn() && profile().data.role == "guru";
+    }
+    function isStudent() {
+      return signedIn() && profile().data.role == "siswa";
+    }
+
+    match /users/{userId} {
+      allow get: if signedIn() && (request.auth.uid == userId || isTeacher());
+      allow list: if isTeacher();
+      allow create, update, delete: if isTeacher();
+    }
+
+    match /materi/{materialId} {
+      allow read: if isTeacher() || isStudent();
+      allow create, update, delete: if isTeacher();
+    }
+
+    match /soal/{questionId} {
+      allow read: if isTeacher() || isStudent();
+      allow create, update, delete: if isTeacher();
+    }
+
+    match /kunci_soal/{questionId} {
+      allow read, create, update, delete: if isTeacher();
+    }
+
+    match /pengumpulan/{submissionId} {
+      allow read: if isTeacher() ||
+        (isStudent() && resource.data.siswaUid == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    match /pengaturan/{settingId} {
+      allow read: if isTeacher() || isStudent();
+      allow write: if isTeacher();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
