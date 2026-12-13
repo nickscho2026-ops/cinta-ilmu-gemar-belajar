@@ -276,6 +276,7 @@ private fun TeacherScreen(
     }
     var editQuestionId by remember { mutableStateOf<String?>(null) }
     var editMaterialId by remember { mutableStateOf<String?>(null) }
+    var selectedSubmissionSubject by remember { mutableStateOf("Semua") }
 
     LaunchedEffect(Unit) {
         // Materi dan latihan pengenalan otomatis tersedia saat guru pertama kali membuka aplikasi.
@@ -383,6 +384,30 @@ private fun TeacherScreen(
                         SummaryTile("📝", submissions.size.toString(), "Jawaban", Modifier.weight(1f))
                     }
                     Text("Terima kasih sudah mendampingi anak-anak belajar hari ini! 🌈", color = Blue, fontSize = 12.sp)
+                }
+            }
+        }
+        item {
+            val subjectByQuestion = teacherQuestions.associate {
+                it["_id"]?.toString().orEmpty() to it["mapel"]?.toString().orEmpty()
+            }
+            SectionCard("📊 Capaian per mata pelajaran") {
+                subjects.forEach { subjectName ->
+                    val subjectRows = submissions.filter {
+                        subjectByQuestion[it["soalId"]?.toString().orEmpty()] == subjectName
+                    }
+                    val average = if (subjectRows.isEmpty()) 0 else
+                        subjectRows.map { (it["nilai"] as? Number)?.toInt() ?: 0 }.average().toInt()
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(subjectName, color = Navy, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            Text("${subjectRows.size} jawaban • rata-rata $average", color = Color.Gray, fontSize = 11.sp)
+                        }
+                        Text("⭐ ${subjectRows.sumOf { (it["bintang"] as? Number)?.toInt() ?: 0 }}",
+                            color = Blue, fontWeight = FontWeight.Bold)
+                    }
+                    if (subjectName != subjects.last()) Divider(color = Page)
                 }
             }
         }
@@ -553,9 +578,30 @@ private fun TeacherScreen(
                 Text("📄 Cetak / Simpan Laporan PDF")
             }
         }
-        item { Text("Jawaban siswa (${submissions.size})", color = Navy, fontWeight = FontWeight.Bold, fontSize = 20.sp) }
-        if (submissions.isEmpty()) item { Text("Belum ada jawaban yang dikumpulkan.", color = Color.Gray) }
-        items(submissions) { item ->
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Jawaban siswa (${submissions.size})", color = Navy, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    (listOf("Semua") + subjects).forEach { filter ->
+                        FilterChip(selected = selectedSubmissionSubject == filter,
+                            onClick = { selectedSubmissionSubject = filter }, label = { Text(filter) })
+                    }
+                }
+            }
+        }
+        val questionSubjects = teacherQuestions.associate {
+            it["_id"]?.toString().orEmpty() to it["mapel"]?.toString().orEmpty()
+        }
+        val visibleSubmissions = submissions.filter {
+            selectedSubmissionSubject == "Semua" ||
+                questionSubjects[it["soalId"]?.toString().orEmpty()] == selectedSubmissionSubject
+        }
+        if (visibleSubmissions.isEmpty()) item {
+            Text(if (submissions.isEmpty()) "Belum ada jawaban yang dikumpulkan."
+                else "Belum ada jawaban untuk mata pelajaran ini.", color = Color.Gray)
+        }
+        items(visibleSubmissions) { item ->
             Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
                     Text(item["namaSiswa"]?.toString() ?: "Siswa", color = Navy, fontWeight = FontWeight.Bold)
