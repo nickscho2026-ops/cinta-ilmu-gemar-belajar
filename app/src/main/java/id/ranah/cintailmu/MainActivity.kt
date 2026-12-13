@@ -351,6 +351,17 @@ private fun TeacherScreen(
                             Text(q["mapel"]?.toString() ?: "", color = Color.Gray, fontSize = 12.sp)
                         }
                         TextButton(onClick = {
+                            questionTitle = q["judul"]?.toString().orEmpty()
+                            question = q["pertanyaan"]?.toString().orEmpty()
+                            optionA = q["pilihanA"]?.toString().orEmpty()
+                            optionB = q["pilihanB"]?.toString().orEmpty()
+                            optionC = q["pilihanC"]?.toString().orEmpty()
+                            optionD = q["pilihanD"]?.toString().orEmpty()
+                            answer = q["kunciJawaban"]?.toString().orEmpty()
+                            subject = q["mapel"]?.toString() ?: subjects.first()
+                            status = "Data soal dimuat ke formulir. Simpan sebagai soal baru setelah diedit."
+                        }) { Text("Muat/Edit") }
+                        TextButton(onClick = {
                             val qid = q["_id"]?.toString() ?: return@TextButton
                             db.collection("soal").document(qid).delete().addOnSuccessListener { status = "Soal berhasil dihapus." }
                                 .addOnFailureListener { status = "Gagal menghapus soal: ${it.localizedMessage}" }
