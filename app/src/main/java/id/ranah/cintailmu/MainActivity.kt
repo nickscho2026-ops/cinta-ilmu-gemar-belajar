@@ -877,7 +877,7 @@ private fun createLearningReport(
         y += 12f
         writeLine("RINCIAN JAWABAN SISWA", sectionPaint, 20f)
         rows.forEachIndexed { index, row ->
-            val subjectName = subjectByQuestion[row["soalId"]?.toString().orEmpty()].ifBlank { "Belum diketahui" }
+            val subjectName = subjectByQuestion[row["soalId"]?.toString().orEmpty()]?.ifBlank { "Belum diketahui" } ?: "Belum diketahui"
             writeLine("${index + 1}. ${row["namaSiswa"] ?: "Siswa"} • ${row["judulSoal"] ?: "Tugas"}", sectionPaint)
             writeLine("Mapel: $subjectName")
             writeLine("Jawaban: ${row["jawaban"] ?: "-"} • Nilai: ${row["nilai"] ?: "-"} • Bintang: ${stars(row)}")
