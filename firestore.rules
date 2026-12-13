@@ -70,8 +70,10 @@ service cloud.firestore {
       allow create: if isStudent() && validStudentSubmission(submissionId);
       allow update: if isTeacher()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          "nilai", "bintang", "statusPemeriksaan", "diperiksaAt", "diperiksaOleh"
+          "nilai", "bintang", "catatanGuru", "statusPemeriksaan", "diperiksaAt", "diperiksaOleh"
         ])
+        && (!("catatanGuru" in request.resource.data) || request.resource.data.catatanGuru is string)
+        && (!("catatanGuru" in request.resource.data) || request.resource.data.catatanGuru.size() <= 500)
         && request.resource.data.nilai is int
         && request.resource.data.nilai >= 0
         && request.resource.data.nilai <= 100
@@ -81,7 +83,7 @@ service cloud.firestore {
         && request.resource.data.statusPemeriksaan == "diperiksa"
         && request.resource.data.diperiksaAt == request.time
         && request.resource.data.diperiksaOleh == request.auth.uid;
-      allow delete: if false;
+      allow delete: if isTeacher();
     }
 
     match /pengaturan/{settingId} {
