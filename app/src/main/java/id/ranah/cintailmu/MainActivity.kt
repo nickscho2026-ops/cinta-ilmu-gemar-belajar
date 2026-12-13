@@ -664,15 +664,27 @@ private fun TeacherScreen(
                             } else if (submissionId.isBlank()) {
                                 status = "ID pengumpulan tidak ditemukan."
                             } else {
-                                FirebaseFunctions.getInstance("asia-southeast2")
-                                    .getHttpsCallable("gradeSubmission")
-                                    .call(mapOf("submissionId" to submissionId, "score" to score))
-                                    .addOnSuccessListener {
-                                        status = "Nilai ${item["namaSiswa"] ?: "siswa"} berhasil disimpan. ⭐"
-                                    }
-                                    .addOnFailureListener { error ->
-                                        status = "Gagal menyimpan pemeriksaan: ${error.localizedMessage}"
-                                    }
+                                val stars = when {
+                                    score >= 90 -> 5
+                                    score >= 80 -> 4
+                                    score >= 70 -> 3
+                                    score >= 60 -> 2
+                                    score > 0 -> 1
+                                    else -> 0
+                                }
+                                db.collection("pengumpulan").document(submissionId).update(
+                                    mapOf(
+                                        "nilai" to score,
+                                        "bintang" to stars,
+                                        "statusPemeriksaan" to "diperiksa",
+                                        "diperiksaAt" to FieldValue.serverTimestamp(),
+                                        "diperiksaOleh" to (FirebaseAuth.getInstance().currentUser?.uid ?: "")
+                                    )
+                                ).addOnSuccessListener {
+                                    status = "Nilai ${item["namaSiswa"] ?: "siswa"} berhasil disimpan. ⭐"
+                                }.addOnFailureListener { error ->
+                                    status = "Gagal menyimpan pemeriksaan: ${error.localizedMessage}"
+                                }
                             }
                         },
                         modifier = Modifier.fillMaxWidth()
