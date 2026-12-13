@@ -283,6 +283,19 @@ private fun TeacherScreen(
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { HeaderCard("Dashboard Guru", "Kelola kelas, materi, soal, dan hasil belajar") }
         item {
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF2FF)), shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("✨ Ringkasan kelas", color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SummaryTile("📚", teacherMaterials.size.toString(), "Materi", Modifier.weight(1f))
+                        SummaryTile("🧩", teacherQuestions.size.toString(), "Soal", Modifier.weight(1f))
+                        SummaryTile("📝", submissions.size.toString(), "Jawaban", Modifier.weight(1f))
+                    }
+                    Text("Terima kasih sudah mendampingi anak-anak belajar hari ini! 🌈", color = Blue, fontSize = 12.sp)
+                }
+            }
+        }
+        item {
             SectionCard("Buat akun siswa") {
                 OutlinedTextField(id, { id = it.filter { c -> c.isLetterOrDigit() || c == '_' }.take(24) }, label = { Text("User ID") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(name, { name = it }, label = { Text("Nama siswa") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -464,6 +477,17 @@ private fun TeacherScreen(
         }
         if (status.isNotBlank()) item { Text(status, color = Blue, fontSize = 13.sp) }
         item { OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Keluar") } }
+    }
+}
+
+@Composable
+private fun SummaryTile(emoji: String, value: String, label: String, modifier: Modifier = Modifier) {
+    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(emoji, fontSize = 19.sp)
+            Text(value, color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+            Text(label, color = Color.Gray, fontSize = 11.sp)
+        }
     }
 }
 
