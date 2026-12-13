@@ -41,7 +41,7 @@ private val Navy = Color(0xFF18345B)
 private val Blue = Color(0xFF3478E5)
 private val Page = Color(0xFFF4F8FF)
 private val Sunshine = Color(0xFFFFF2CC)
-private val subjects = listOf("Bahasa Indonesia", "Matematika", "Pendidikan Pancasila", "IPAS", "Seni dan Budaya", "PJOK")
+private val subjects = listOf("Bahasa Indonesia", "Matematika", "Pendidikan Pancasila", "Seni dan Budaya", "PJOK")
 
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
