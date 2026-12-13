@@ -34,9 +34,10 @@ import com.google.firebase.storage.FirebaseStorage
 import java.security.MessageDigest
 import java.util.UUID
 
-private val Navy = Color(0xFF142B52)
-private val Blue = Color(0xFF2878D0)
-private val Page = Color(0xFFF3F6FC)
+private val Navy = Color(0xFF18345B)
+private val Blue = Color(0xFF3478E5)
+private val Page = Color(0xFFF4F8FF)
+private val Sunshine = Color(0xFFFFF2CC)
 private val subjects = listOf("Bahasa Indonesia", "Matematika", "Pendidikan Pancasila", "IPAS", "Seni dan Budaya", "PJOK")
 
 class MainActivity : FragmentActivity() {
@@ -86,7 +87,7 @@ private fun CintaIlmuApp(biometric: ((Boolean, String) -> Unit) -> Unit) {
     var message by remember { mutableStateOf("") }
     var studentName by remember { mutableStateOf("") }
 
-    MaterialTheme(colorScheme = lightColorScheme(primary = Navy, secondary = Blue, background = Page)) {
+    MaterialTheme(colorScheme = lightColorScheme(primary = Blue, onPrimary = Color.White, secondary = Color(0xFF16A085), background = Page, surface = Color.White, onSurface = Navy), shapes = Shapes(small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(18.dp), large = RoundedCornerShape(24.dp))) {
         Surface(Modifier.fillMaxSize(), color = Page) {
             when (page) {
                 "login" -> LoginScreen(
@@ -181,13 +182,15 @@ private fun LoginScreen(
     onStudentLogin: () -> Unit, onTeacherLogin: () -> Unit
 ) {
     Column(Modifier.fillMaxSize().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text("📚", fontSize = 54.sp)
-        Text("Cinta Ilmu", fontSize = 30.sp, color = Navy, fontWeight = FontWeight.ExtraBold)
-        Text("Gemar Belajar • Kelas 2 SD", color = Blue, fontSize = 15.sp)
+        Text("🌈📚✨", fontSize = 48.sp)
+        Text("Cinta Ilmu", fontSize = 32.sp, color = Navy, fontWeight = FontWeight.ExtraBold)
+        Text("Belajar Seru, Jadi Anak Hebat!", color = Blue, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Surface(color = Sunshine, shape = RoundedCornerShape(50)) { Text("⭐ PETUALANGAN BELAJAR KELAS 2 ⭐", modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp), color = Navy, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
         Spacer(Modifier.height(24.dp))
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Masuk ke aplikasi", fontSize = 21.sp, color = Navy, fontWeight = FontWeight.Bold)
+                Text("Ayo mulai belajar! 🚀", fontSize = 22.sp, color = Navy, fontWeight = FontWeight.ExtraBold)
+                Text("Pilih cara masuk sesuai akunmu.", color = Color.Gray, fontSize = 13.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = role == "siswa", onClick = { onRole("siswa") }, label = { Text("Siswa") })
                     FilterChip(selected = role == "guru", onClick = { onRole("guru") }, label = { Text("Guru") })
@@ -195,18 +198,18 @@ private fun LoginScreen(
                 if (role == "siswa") {
                     OutlinedTextField(userId, onUserId, label = { Text("User ID dari guru") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(pin, onPin, label = { Text("PIN 4–8 angka") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth())
-                    Button(onClick = onStudentLogin, modifier = Modifier.fillMaxWidth()) { Text("Masuk sebagai Siswa") }
+                    Button(onClick = onStudentLogin, modifier = Modifier.fillMaxWidth()) { Text("🚀  Ayo Belajar!") }
                 } else {
                     Text("Aktivasi pertama memerlukan akun Email/Password guru Firebase. Setelah itu, login guru menggunakan biometrik.", color = Color.DarkGray, fontSize = 13.sp)
                     OutlinedTextField(email, onEmail, label = { Text("Email guru (aktivasi pertama)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(password, onPassword, label = { Text("Password Firebase") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-                    Button(onClick = onTeacherLogin, modifier = Modifier.fillMaxWidth()) { Text("🔐  Login / Verifikasi Biometrik") }
+                    Button(onClick = onTeacherLogin, modifier = Modifier.fillMaxWidth()) { Text("🔐  Masuk Guru") }
                 }
                 if (message.isNotBlank()) Text(message, color = Color(0xFFB3261E), fontSize = 13.sp)
             }
         }
         Spacer(Modifier.height(16.dp))
-        Text("Belajar dengan semangat, tumbuh menjadi hebat! ⭐", color = Navy, fontSize = 13.sp)
+        Text("💡 Rajin belajar, berani mencoba, pantang menyerah!", color = Navy, fontSize = 12.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -346,8 +349,8 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, stude
     }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { HeaderCard("Halo, $studentName! 👋", "Ayo belajar dan kerjakan tugas hari ini.") }
-        item { Text("Materi pembelajaran", color = Navy, fontWeight = FontWeight.Bold, fontSize = 20.sp) }
+        item { HeaderCard("Hai, $studentName! 👋", "Selamat datang di dunia ilmu. Yuk, jelajahi dan temukan hal baru! 🌟") }
+        item { Text("📚 Materi Petualangan", color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp) }
         if (materials.isEmpty()) item { Text("Belum ada materi. Tunggu guru mengunggah materi.", color = Color.Gray) }
         items(materials) { material ->
             Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
@@ -364,11 +367,11 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, stude
                         val intent = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url), mimeType)
                         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         try { context.startActivity(intent) } catch (_: Exception) { status = "Tidak dapat membuka file." }
-                    }) { Text("Buka materi") }
+                    }) { Text("📖  Buka dan Pelajari") }
                 }
             }
         }
-        item { Text("Tugas dan latihan", color = Navy, fontWeight = FontWeight.Bold, fontSize = 20.sp) }
+        item { Text("🧩 Tantangan & Latihan", color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp) }
         if (questions.isEmpty()) item { Text("Belum ada tugas dari guru.", color = Color.Gray) }
         items(questions) { q ->
             val qid = q["_id"]?.toString() ?: return@items
@@ -399,7 +402,7 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, stude
                             ).addOnSuccessListener { status = "Jawaban berhasil dikirim. Nilai: ${if (correct) 100 else 0}" }
                                 .addOnFailureListener { status = "Gagal mengirim jawaban: ${it.localizedMessage}" }
                         }
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Kirim jawaban") }
+                    }, modifier = Modifier.fillMaxWidth()) { Text("🎯  Kirim Jawaban") }
                 }
             }
         }
