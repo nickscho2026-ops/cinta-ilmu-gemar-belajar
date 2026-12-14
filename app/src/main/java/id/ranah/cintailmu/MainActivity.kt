@@ -198,81 +198,134 @@ private fun LoginScreen(
     onStudentLogin: () -> Unit, onTeacherLogin: () -> Unit
 ) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 15.dp, vertical = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
-        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(30.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1479E8))) {
-            Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Text("🌈 📚 ✨", fontSize = 38.sp)
-                Text("Cinta Ilmu", fontSize = 34.sp, color = Color.White, fontWeight = FontWeight.ExtraBold)
-                Text("GEMAR BELAJAR • KELAS 2 SD", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                Text("Belajar Hari Ini, Untuk Masa Depan Kita!", color = Color.White, fontSize = 14.sp)
-                Text("👦🏻       👧🏻       🏫", fontSize = 36.sp)
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(30.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF0878F9)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+        ) {
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
+                Text("🌈 🌈 🌈", fontSize = 33.sp)
+                Text("Cinta Ilmu", color = Color.White, fontSize = 35.sp, fontWeight = FontWeight.Black)
+                Text("Gemar Belajar", color = Color(0xFFFFE0F0), fontSize = 27.sp, fontWeight = FontWeight.Black)
+                Surface(color = Color(0xFFFFD94F), shape = RoundedCornerShape(50)) {
+                    Text("KELAS 2 SD", modifier = Modifier.padding(horizontal = 18.dp, vertical = 7.dp),
+                        color = Navy, fontWeight = FontWeight.Black, fontSize = 13.sp)
+                }
+                Spacer(Modifier.height(3.dp))
+                Text("👦🏻       📚       👧🏻", fontSize = 48.sp)
+                Text("Belajar Hari Ini, Untuk Masa Depan Kita",
+                    color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                Text("🌳  🌼  🏫  🌼  🌳", fontSize = 23.sp)
             }
         }
-        Spacer(Modifier.height(16.dp))
-        Surface(color = Sunshine, shape = RoundedCornerShape(50)) {
-            Text("⭐ PETUALANGAN BELAJAR DIMULAI ⭐", modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
-                color = Navy, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        }
-        Spacer(Modifier.height(16.dp))
-        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White)) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                Text("Ayo mulai belajar! 🚀", fontSize = 23.sp, color = Navy, fontWeight = FontWeight.ExtraBold)
-                Text("Pilih pintu masuk sesuai akunmu.", color = Color.Gray, fontSize = 14.sp)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(
-                        onClick = { onRole("siswa") },
-                        modifier = Modifier.weight(1f).height(58.dp),
-                        shape = RoundedCornerShape(18.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (role == "siswa") Color(0xFF0878F9) else Color(0xFFB9D9FF),
-                            contentColor = if (role == "siswa") Color.White else Navy
-                        )
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text("🎓  Login Siswa", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-                            Text("Mulai belajar yuk!", fontSize = 10.sp)
-                        }
-                    }
-                    Button(
-                        onClick = { onRole("guru") },
-                        modifier = Modifier.weight(1f).height(58.dp),
-                        shape = RoundedCornerShape(18.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = if (role == "guru") Color(0xFFFF9B22) else Color(0xFFFFE3B8),
-                            contentColor = if (role == "guru") Color.White else Navy
-                        )
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text("👩‍🏫  Login Guru", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-                            Text("Akses biometrik", fontSize = 10.sp)
+
+        Text("⭐ PETUALANGAN BELAJAR DIMULAI ⭐", color = Navy,
+            fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+
+        Card(
+            Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(27.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                Text("Ayo mulai belajar! 🚀", color = Navy, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Button(
+                    onClick = { onRole("siswa") },
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (role == "siswa") Color(0xFF0878F9) else Color(0xFFB9D9FF),
+                        contentColor = if (role == "siswa") Color.White else Navy
+                    )
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("🎓", fontSize = 25.sp)
+                        Column {
+                            Text("Login Siswa", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                            Text("Mulai belajar yuk!", fontSize = 11.sp)
                         }
                     }
                 }
+                Button(
+                    onClick = { onRole("guru") },
+                    modifier = Modifier.fillMaxWidth().height(64.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (role == "guru") Color(0xFFFF941F) else Color(0xFFFFE3BD),
+                        contentColor = if (role == "guru") Color.White else Navy
+                    )
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("👩‍🏫", fontSize = 25.sp)
+                        Column {
+                            Text("Login Guru", fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                            Text("Akses dengan biometrik", fontSize = 11.sp)
+                        }
+                    }
+                }
+
                 if (role == "siswa") {
-                    OutlinedTextField(userId, onUserId, label = { Text("User ID dari guru") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(pin, onPin, label = { Text("PIN 4–8 angka") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword), modifier = Modifier.fillMaxWidth())
-                    Button(onClick = onStudentLogin, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(18.dp)) { Text("🚀  Ayo Belajar!", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+                    Text("Masukkan User ID dan PIN dari guru", color = Navy, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    OutlinedTextField(
+                        userId, onUserId, label = { Text("User ID") }, singleLine = true,
+                        leadingIcon = { Text("👤") }, modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                    OutlinedTextField(
+                        pin, onPin, label = { Text("PIN 4–8 angka") }, singleLine = true,
+                        leadingIcon = { Text("🔒") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)
+                    )
+                    Button(
+                        onClick = onStudentLogin,
+                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        shape = RoundedCornerShape(18.dp)
+                    ) { Text("Masuk  ➜", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold) }
                 } else {
-                    Text("Aktivasi pertama memerlukan akun Email/Password guru Firebase. Setelah itu, login guru menggunakan biometrik.", color = Color.DarkGray, fontSize = 13.sp)
-                    OutlinedTextField(email, onEmail, label = { Text("Email guru (aktivasi pertama)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(password, onPassword, label = { Text("Password Firebase") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-                    Button(onClick = onTeacherLogin, modifier = Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(18.dp)) { Text("🔐  Masuk Guru", fontSize = 17.sp) }
+                    Text("Guru masuk dengan akun Firebase saat aktivasi pertama, lalu menggunakan sidik jari atau wajah.",
+                        color = Navy, fontSize = 13.sp)
+                    OutlinedTextField(
+                        email, onEmail, label = { Text("Email guru (aktivasi pertama)") },
+                        singleLine = true, modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                    OutlinedTextField(
+                        password, onPassword, label = { Text("Password Firebase") },
+                        singleLine = true, visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp)
+                    )
+                    Button(
+                        onClick = onTeacherLogin,
+                        modifier = Modifier.fillMaxWidth().height(56.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF941F))
+                    ) { Text("🔐  Verifikasi Guru", fontSize = 17.sp, fontWeight = FontWeight.ExtraBold) }
                 }
-                if (message.isNotBlank()) Text(message, color = Color(0xFFB3261E), fontSize = 13.sp)
+                if (message.isNotBlank()) {
+                    Surface(color = Color(0xFFFFE8E8), shape = RoundedCornerShape(12.dp)) {
+                        Text(message, modifier = Modifier.padding(11.dp), color = Color(0xFFB3261E), fontSize = 13.sp)
+                    }
+                }
             }
         }
-        Spacer(Modifier.height(16.dp))
-        Text("💡 Rajin belajar • Berani mencoba • Pantang menyerah!", color = Navy, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-        Text("Didampingi guru, tumbuh menjadi anak hebat 🌟", color = Blue, fontSize = 12.sp)
+        Text("💡 Rajin belajar • Berani mencoba • Pantang menyerah!", color = Navy,
+            fontSize = 12.sp, fontWeight = FontWeight.Medium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text("📹 By Ranah CCTV Bukittinggi", color = Blue, fontSize = 11.sp, fontWeight = FontWeight.Bold)
     }
 }
-
 @Composable
 private fun TeacherScreen(
     db: FirebaseFirestore,    onCreateStudent: (String, String, String, (Boolean, String) -> Unit) -> Unit,
@@ -1039,54 +1092,126 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
         items(visibleQuestions) { q ->
             val qid = q["_id"]?.toString() ?: return@items
             val isCompleted = qid in completedQuestionIds
-            Card(colors = CardDefaults.cardColors(containerColor = if (isCompleted) Color(0xFFEAF7EF) else Color.White), shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(q["judul"]?.toString() ?: "Latihan", color = Navy, fontWeight = FontWeight.Bold)
-                    Text(q["mapel"]?.toString() ?: "")
-                    Text(q["pertanyaan"]?.toString() ?: "", fontWeight = FontWeight.Medium)
-                    listOf("A", "B", "C", "D").forEach { key ->
+            val selected = selectedAnswers[qid]
+            val options = listOf("A", "B", "C", "D")
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                shape = RoundedCornerShape(25.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF0878F9)),
+                        shape = RoundedCornerShape(18.dp)
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("🧩", fontSize = 25.sp)
+                            Spacer(Modifier.width(9.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("MISI LATIHAN", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(q["judul"]?.toString() ?: "Tantangan Seru", color = Color.White,
+                                    fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
+                            }
+                            Surface(color = Color(0xFFFFD95A), shape = RoundedCornerShape(50)) {
+                                Text(if (isCompleted) "✓ Selesai" else "Ayo!", modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                            }
+                        }
+                    }
+                    Text(q["mapel"]?.toString() ?: "", color = Blue, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(q["pertanyaan"]?.toString() ?: "", color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+                    Text("Pilih satu jawaban yang paling tepat:", color = Color.Gray, fontSize = 12.sp)
+                    options.forEach { key ->
                         val value = q["pilihan$key"]?.toString().orEmpty()
                         if (value.isNotBlank()) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(selected = selectedAnswers[qid] == key, onClick = { selectedAnswers = selectedAnswers + (qid to key) })
-                                Text("$key. $value")
+                            val chosen = selected == key
+                            Card(
+                                modifier = Modifier.fillMaxWidth().clickable(enabled = !isCompleted) {
+                                    selectedAnswers = selectedAnswers + (qid to key)
+                                },
+                                colors = CardDefaults.cardColors(
+                                    containerColor = when {
+                                        isCompleted -> Color(0xFFF0F5FA)
+                                        chosen -> Color(0xFFDCEBFF)
+                                        else -> Color(0xFFF8FAFF)
+                                    }
+                                ),
+                                shape = RoundedCornerShape(17.dp),
+                                border = androidx.compose.foundation.BorderStroke(
+                                    if (chosen) 2.dp else 1.dp,
+                                    if (chosen) Blue else Color(0xFFDCE4F0)
+                                )
+                            ) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Surface(
+                                        color = if (chosen) Blue else Color(0xFFE3EDFA),
+                                        shape = RoundedCornerShape(50)
+                                    ) {
+                                        Text(key, modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                                            color = if (chosen) Color.White else Navy, fontWeight = FontWeight.ExtraBold)
+                                    }
+                                    Text(value, color = Navy, fontSize = 15.sp, fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium,
+                                        modifier = Modifier.weight(1f))
+                                    if (chosen) Text("✓", color = Blue, fontWeight = FontWeight.ExtraBold, fontSize = 20.sp)
+                                }
                             }
                         }
                     }
                     if (isCompleted) {
-                        Text("✅ Tugas sudah dikumpulkan. Hebat, kamu sudah berusaha!", color = Color(0xFF16845B), fontWeight = FontWeight.Bold)
-                    }
-                    Button(enabled = !isCompleted, onClick = {
-                        val selected = selectedAnswers[qid]
-                        if (selected == null) status = "Pilih jawaban terlebih dahulu."
-                        else {
-                            // Firebase Spark: kirim jawaban untuk dinilai guru.
-                            // Kunci jawaban tetap privat; tidak ada nilai yang dihitung di perangkat siswa.
-                            val questionRef = db.collection("soal").document(qid)
-                            val submissionRef = db.collection("pengumpulan").document("${qid}_${uid}")
-                            db.runTransaction { transaction ->
-                                val questionSnap = transaction.get(questionRef)
-                                if (!questionSnap.exists()) throw IllegalStateException("Soal tidak ditemukan.")
-                                val profileRef = db.collection("users").document(uid)
-                                val profileSnap = transaction.get(profileRef)
-                                val payload = hashMapOf<String, Any>(
-                                    "soalId" to qid,
-                                    "judulSoal" to (questionSnap.getString("judul") ?: "Tugas"),
-                                    "namaSiswa" to (profileSnap.getString("nama") ?: studentName),
-                                    "siswaUid" to uid,
-                                    "jawaban" to selected,
-                                    "statusPemeriksaan" to "menunggu_penilaian",
-                                    "submittedAt" to FieldValue.serverTimestamp()
+                        Surface(color = Color(0xFFE4F8EC), shape = RoundedCornerShape(15.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text("🎉 Tugas berhasil dikumpulkan!", color = Color(0xFF16845B), fontWeight = FontWeight.ExtraBold)
+                                Text(
+                                    if (submissionHistory.firstOrNull { it["soalId"]?.toString() == qid }?.get("statusPemeriksaan")?.toString() == "diperiksa")
+                                        "Nilaimu sudah diperiksa guru. Lihat hasil di menu Nilai."
+                                    else "Hebat! Guru akan memeriksa jawabanmu.",
+                                    color = Color(0xFF176B43), fontSize = 12.sp
                                 )
-                                transaction.set(submissionRef, payload)
-                            }.addOnSuccessListener {
-                                status = "Jawaban berhasil dikirim! Guru akan memeriksa dan memberikan nilai. 🌟"
-                            }.addOnFailureListener { error ->
-                                status = "Gagal mengirim jawaban: ${error.localizedMessage ?: "Periksa koneksi atau apakah tugas sudah pernah dikumpulkan."}"
                             }
                         }
-                    }, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (isCompleted) "✅ Sudah Dikumpulkan" else "🎯  Kirim Jawaban")
+                    }
+                    Button(
+                        enabled = !isCompleted,
+                        onClick = {
+                            if (selected == null) status = "Pilih jawaban terlebih dahulu."
+                            else {
+                                // Firebase Spark: kirim jawaban untuk dinilai guru.
+                                // Kunci jawaban tetap privat; tidak ada nilai yang dihitung di perangkat siswa.
+                                val questionRef = db.collection("soal").document(qid)
+                                val submissionRef = db.collection("pengumpulan").document("${qid}_${uid}")
+                                db.runTransaction { transaction ->
+                                    val questionSnap = transaction.get(questionRef)
+                                    if (!questionSnap.exists()) throw IllegalStateException("Soal tidak ditemukan.")
+                                    val profileRef = db.collection("users").document(uid)
+                                    val profileSnap = transaction.get(profileRef)
+                                    val payload = hashMapOf<String, Any>(
+                                        "soalId" to qid,
+                                        "judulSoal" to (questionSnap.getString("judul") ?: "Tugas"),
+                                        "namaSiswa" to (profileSnap.getString("nama") ?: studentName),
+                                        "siswaUid" to uid,
+                                        "jawaban" to selected,
+                                        "statusPemeriksaan" to "menunggu_penilaian",
+                                        "submittedAt" to FieldValue.serverTimestamp()
+                                    )
+                                    transaction.set(submissionRef, payload)
+                                }.addOnSuccessListener {
+                                    status = "Jawaban berhasil dikirim! Guru akan memeriksa dan memberikan nilai. 🌟"
+                                }.addOnFailureListener { error ->
+                                    status = "Gagal mengirim jawaban: ${error.localizedMessage ?: "Periksa koneksi atau apakah tugas sudah pernah dikumpulkan."}"
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().height(53.dp),
+                        shape = RoundedCornerShape(18.dp)
+                    ) {
+                        Text(if (isCompleted) "✅ Sudah Dikumpulkan" else "🎯  Kirim Jawaban", fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }
