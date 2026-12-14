@@ -415,6 +415,42 @@ private fun TeacherScreen(
             }
         }
         item {
+            val leaderboard = submissions
+                .filter { it["statusPemeriksaan"]?.toString() == "diperiksa" || it["nilai"] is Number }
+                .groupBy { it["siswaUid"]?.toString().orEmpty() }
+                .filterKeys { it.isNotBlank() }
+                .map { (studentUid, rows) ->
+                    val scores = rows.mapNotNull { (it["nilai"] as? Number)?.toInt() }
+                    val average = if (scores.isEmpty()) 0 else scores.average().toInt()
+                    val stars = rows.sumOf { (it["bintang"] as? Number)?.toInt() ?: 0 }
+                    val studentName = rows.firstNotNullOfOrNull { it["namaSiswa"]?.toString()?.takeIf(String::isNotBlank) } ?: "Siswa"
+                    Triple(studentName, average, stars) to rows.size
+                }
+                .sortedWith(compareByDescending<Pair<Triple<String, Int, Int>, Int>> { it.first.second }
+                    .thenByDescending { it.first.third })
+                .take(10)
+            SectionCard("🏆 Peringkat 10 siswa terbaik") {
+                if (leaderboard.isEmpty()) {
+                    Text("Peringkat akan muncul setelah guru memberi nilai.", color = Color.Gray, fontSize = 12.sp)
+                } else {
+                    leaderboard.forEachIndexed { index, entry ->
+                        val (student, count) = entry
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(listOf("🥇", "🥈", "🥉").getOrElse(index) { "${index + 1}." },
+                                color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                            Column(Modifier.weight(1f)) {
+                                Text(student.first, color = Navy, fontWeight = FontWeight.Bold)
+                                Text("$count tugas dinilai • ⭐ ${student.third}", color = Color.Gray, fontSize = 11.sp)
+                            }
+                            Text("${student.second}%", color = Blue, fontWeight = FontWeight.ExtraBold, fontSize = 17.sp)
+                        }
+                        if (index != leaderboard.lastIndex) Divider(color = Page)
+                    }
+                }
+            }
+        }
+        item {
             val subjectByQuestion = teacherQuestions.associate {
                 it["_id"]?.toString().orEmpty() to it["mapel"]?.toString().orEmpty()
             }
