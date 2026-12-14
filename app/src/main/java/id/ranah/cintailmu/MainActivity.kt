@@ -998,19 +998,13 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
                         val selected = selectedAnswers[qid]
                         if (selected == null) status = "Pilih jawaban terlebih dahulu."
                         else {
-                            // Spark: simpan jawaban langsung ke Firestore.
-                            // Firestore Rules memeriksa kunci dan memvalidasi nilai di server.
-                            val keyRef = db.collection("kunci_soal").document(qid)
+                            // Firebase Spark: kirim jawaban untuk dinilai guru.
+                            // Kunci jawaban tetap privat; tidak ada nilai yang dihitung di perangkat siswa.
                             val questionRef = db.collection("soal").document(qid)
                             val submissionRef = db.collection("pengumpulan").document("${qid}_${uid}")
                             db.runTransaction { transaction ->
-                                val keySnap = transaction.get(keyRef)
                                 val questionSnap = transaction.get(questionRef)
                                 if (!questionSnap.exists()) throw IllegalStateException("Soal tidak ditemukan.")
-                                if (!keySnap.exists()) throw IllegalStateException("Kunci jawaban belum tersedia. Minta guru menyimpan ulang soal.")
-                                val correctAnswer = keySnap.getString("jawaban")?.trim()?.uppercase()
-                                    ?: throw IllegalStateException("Kunci jawaban belum tersedia.")
-                                val correct = selected == correctAnswer
                                 val profileRef = db.collection("users").document(uid)
                                 val profileSnap = transaction.get(profileRef)
                                 val payload = hashMapOf<String, Any>(
@@ -1019,17 +1013,14 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
                                     "namaSiswa" to (profileSnap.getString("nama") ?: studentName),
                                     "siswaUid" to uid,
                                     "jawaban" to selected,
-                                    "nilai" to if (correct) 100 else 0,
-                                    "bintang" to if (correct) 5 else 0,
-                                    "benar" to correct,
-                                    "statusPemeriksaan" to "otomatis",
+                                    "statusPemeriksaan" to "menunggu_penilaian",
                                     "submittedAt" to FieldValue.serverTimestamp()
                                 )
                                 transaction.set(submissionRef, payload)
                             }.addOnSuccessListener {
-                                status = "Jawaban berhasil diperiksa! Nilai dan bintangmu sudah tersimpan. ⭐"
+                                status = "Jawaban berhasil dikirim! Guru akan memeriksa dan memberikan nilai. 🌟"
                             }.addOnFailureListener { error ->
-                                status = "Gagal mengirim jawaban: ${error.localizedMessage ?: "Periksa koneksi dan aturan Firebase."}"
+                                status = "Gagal mengirim jawaban: ${error.localizedMessage ?: "Periksa koneksi atau apakah tugas sudah pernah dikumpulkan."}"
                             }
                         }
                     }, modifier = Modifier.fillMaxWidth()) {
