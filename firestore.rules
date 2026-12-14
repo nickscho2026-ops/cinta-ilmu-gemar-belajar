@@ -13,6 +13,22 @@ service cloud.firestore {
     function isStudent() {
       return signedIn() && userRole() == "siswa";
     }
+    function validStudentSubmission(submissionId) {
+      let data = request.resource.data;
+      let questionPath = /databases/$(database)/documents/soal/$(data.soalId);
+      let keyPath = /databases/$(database)/documents/kunci_soal/$(data.soalId);
+      return data.soalId is string
+        && data.siswaUid == request.auth.uid
+        && submissionId == data.soalId + "_" + request.auth.uid
+        && data.jawaban in ["A", "B", "C", "D"]
+        && exists(questionPath)
+        && exists(keyPath)
+        && data.benar == (data.jawaban == get(keyPath).data.jawaban)
+        && data.nilai == (data.benar ? 100 : 0)
+        && data.bintang == (data.benar ? 5 : 0)
+        && data.statusPemeriksaan == "otomatis"
+        && data.submittedAt == request.time;
+    }
 
     match /users/{userId} {
       allow get: if signedIn() && (request.auth.uid == userId || isTeacher());
@@ -33,12 +49,9 @@ service cloud.firestore {
     match /pengumpulan/{submissionId} {
       allow read: if isTeacher() ||
         (isStudent() && resource.data.siswaUid == request.auth.uid);
-      // Jawaban siswa dikirim melalui Cloud Function.
-      allow create: if false;
-      // Guru dapat mengedit nilai, bintang, dan catatan.
-      allow update: if isTeacher();
-      // Guru dapat menghapus jawaban siswa.
-      allow delete: if isTeacher();
+      // Spark-compatible: security rules validate score against the private answer key.
+      allow create: if isStudent() && validStudentSubmission(submissionId);
+      allow update, delete: if isTeacher();
     }
     match /pengaturan/{settingId} {
       allow read: if isTeacher() || isStudent();
