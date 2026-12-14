@@ -998,33 +998,39 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
                         val selected = selectedAnswers[qid]
                         if (selected == null) status = "Pilih jawaban terlebih dahulu."
                         else {
-                            // Kirim jawaban ke Cloud Function agar kunci tetap rahasia
-                            // dan nilai/bintang dihitung serta disimpan di server.
-                            com.google.firebase.functions.FirebaseFunctions.getInstance("asia-southeast2")
-                                .getHttpsCallable("submitAnswer")
-                                .call(mapOf("questionId" to qid, "answer" to selected))
-                                .addOnSuccessListener {
-                                    status = "Jawaban berhasil diperiksa! Nilai dan bintangmu sudah tersimpan. ⭐"
-                                }
-                                .addOnFailureListener { error ->
-                                    val functionsError = error as? FirebaseFunctionsException
-                                    val detail = when (functionsError?.code) {
-                                        FirebaseFunctionsException.Code.NOT_FOUND ->
-                                            "Layanan pemeriksa jawaban belum aktif atau data soal belum ditemukan. Guru perlu memeriksa soal dan mengaktifkan Cloud Function."
-                                        FirebaseFunctionsException.Code.FAILED_PRECONDITION ->
-                                            "Kunci jawaban belum tersedia. Minta guru buka Muat/Edit, lalu simpan kembali soal."
-                                        FirebaseFunctionsException.Code.ALREADY_EXISTS ->
-                                            "Tugas ini sudah pernah kamu kumpulkan."
-                                        FirebaseFunctionsException.Code.PERMISSION_DENIED ->
-                                            "Akun siswa belum memiliki izin. Minta guru memeriksa profil siswa di Firebase."
-                                        FirebaseFunctionsException.Code.UNAUTHENTICATED ->
-                                            "Sesi login berakhir. Keluar lalu masuk kembali."
-                                        else ->
-                                            error.localizedMessage ?: "Terjadi gangguan. Coba lagi."
-                                    }
-                                    status = if (functionsError?.code == FirebaseFunctionsException.Code.ALREADY_EXISTS)
-                                        detail else "Gagal mengirim jawaban: $detail"
-                                }
+                            // Spark: simpan jawaban langsung ke Firestore.
+                            // Firestore Rules memeriksa kunci dan memvalidasi nilai di server.
+                            val keyRef = db.collection("kunci_soal").document(qid)
+                            val questionRef = db.collection("soal").document(qid)
+                            val submissionRef = db.collection("pengumpulan").document("${qid}_${uid}")
+                            db.runTransaction { transaction ->
+                                val keySnap = transaction.get(keyRef)
+                                val questionSnap = transaction.get(questionRef)
+                                if (!questionSnap.exists()) throw IllegalStateException("Soal tidak ditemukan.")
+                                if (!keySnap.exists()) throw IllegalStateException("Kunci jawaban belum tersedia. Minta guru menyimpan ulang soal.")
+                                val correctAnswer = keySnap.getString("jawaban")?.trim()?.uppercase()
+                                    ?: throw IllegalStateException("Kunci jawaban belum tersedia.")
+                                val correct = selected == correctAnswer
+                                val profileRef = db.collection("users").document(uid)
+                                val profileSnap = transaction.get(profileRef)
+                                val payload = hashMapOf<String, Any>(
+                                    "soalId" to qid,
+                                    "judulSoal" to (questionSnap.getString("judul") ?: "Tugas"),
+                                    "namaSiswa" to (profileSnap.getString("nama") ?: studentName),
+                                    "siswaUid" to uid,
+                                    "jawaban" to selected,
+                                    "nilai" to if (correct) 100 else 0,
+                                    "bintang" to if (correct) 5 else 0,
+                                    "benar" to correct,
+                                    "statusPemeriksaan" to "otomatis",
+                                    "submittedAt" to FieldValue.serverTimestamp()
+                                )
+                                transaction.set(submissionRef, payload)
+                            }.addOnSuccessListener {
+                                status = "Jawaban berhasil diperiksa! Nilai dan bintangmu sudah tersimpan. ⭐"
+                            }.addOnFailureListener { error ->
+                                status = "Gagal mengirim jawaban: ${error.localizedMessage ?: "Periksa koneksi dan aturan Firebase."}"
+                            }
                         }
                     }, modifier = Modifier.fillMaxWidth()) {
                         Text(if (isCompleted) "✅ Sudah Dikumpulkan" else "🎯  Kirim Jawaban")
