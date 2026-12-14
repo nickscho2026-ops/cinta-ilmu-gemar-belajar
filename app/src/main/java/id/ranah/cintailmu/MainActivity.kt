@@ -925,11 +925,11 @@ private fun TeacherHeroCard(submissions: Int, materials: Int, tasks: Int) {
 private fun TeacherMenuTile(icon: String, label: String, tint: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Card(modifier = modifier.clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = tint),
         shape = RoundedCornerShape(17.dp), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 13.dp, horizontal = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(icon, fontSize = 25.sp)
-            Text(label, color = Navy, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 14.sp)
+        Column(Modifier.fillMaxWidth().heightIn(min = 104.dp).padding(vertical = 13.dp, horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(icon, fontSize = 31.sp)
+            Text(label, color = Navy, fontSize = 12.sp, fontWeight = FontWeight.ExtraBold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center, lineHeight = 15.sp)
         }
     }
 }
@@ -1026,14 +1026,26 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("🎨 Pilih Petualangan Mapel", color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp)
-                FilterChip(selected = selectedSubject == "Semua", onClick = { selectedSubject = "Semua" }, label = { Text("🌈 Semua Mata Pelajaran") })
-                subjects.chunked(2).forEach { pair ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        pair.forEach { mapel ->
-                            SubjectTile(mapel, selectedSubject == mapel, Modifier.weight(1f)) { selectedSubject = mapel }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("📚 Mata pelajaranku", color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 19.sp)
+                    TextButton(onClick = { selectedSubject = "Semua" }) {
+                        Text("Lihat semua", color = Blue, fontSize = 11.sp)
+                    }
+                }
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    subjects.forEach { mapel ->
+                        SubjectTile(mapel, selectedSubject == mapel, Modifier.width(112.dp).heightIn(min = 112.dp)) {
+                            selectedSubject = if (selectedSubject == mapel) "Semua" else mapel
                         }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+                if (selectedSubject != "Semua") {
+                    Surface(color = Color(0xFFEAF3FF), shape = RoundedCornerShape(50)) {
+                        Text("Sedang dipilih: $selectedSubject",
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            color = Blue, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     }
                 }
             }
@@ -1385,10 +1397,10 @@ private fun SubjectTile(name: String, selected: Boolean, modifier: Modifier = Mo
         "Seni dan Budaya" -> Color(0xFFDDF5FF)
         else -> Color(0xFFE0F5E6)
     }
-    Card(modifier = modifier.clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = tileColor), shape = RoundedCornerShape(20.dp), border = if (selected) androidx.compose.foundation.BorderStroke(2.dp, Blue) else null) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 14.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(icon, fontSize = 28.sp)
-            Text(name, color = Navy, fontWeight = FontWeight.Bold, fontSize = 12.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, minLines = 2)
+    Card(modifier = modifier.clickable(onClick = onClick), colors = CardDefaults.cardColors(containerColor = tileColor), shape = RoundedCornerShape(22.dp), border = if (selected) androidx.compose.foundation.BorderStroke(2.dp, Blue) else null, elevation = CardDefaults.cardElevation(defaultElevation = if (selected) 5.dp else 2.dp)) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 13.dp, horizontal = 7.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(icon, fontSize = 32.sp)
+            Text(name, color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, minLines = 2, lineHeight = 13.sp)
             if (selected) Text("Dipilih ✓", color = Blue, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         }
     }
