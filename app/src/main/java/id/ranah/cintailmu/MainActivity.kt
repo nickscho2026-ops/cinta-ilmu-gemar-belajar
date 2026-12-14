@@ -224,9 +224,35 @@ private fun LoginScreen(
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
                 Text("Ayo mulai belajar! 🚀", fontSize = 23.sp, color = Navy, fontWeight = FontWeight.ExtraBold)
                 Text("Pilih pintu masuk sesuai akunmu.", color = Color.Gray, fontSize = 14.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = role == "siswa", onClick = { onRole("siswa") }, label = { Text("🎒 Siswa") })
-                    FilterChip(selected = role == "guru", onClick = { onRole("guru") }, label = { Text("👩‍🏫 Guru") })
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = { onRole("siswa") },
+                        modifier = Modifier.weight(1f).height(58.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (role == "siswa") Color(0xFF0878F9) else Color(0xFFB9D9FF),
+                            contentColor = if (role == "siswa") Color.White else Navy
+                        )
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text("🎓  Login Siswa", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                            Text("Mulai belajar yuk!", fontSize = 10.sp)
+                        }
+                    }
+                    Button(
+                        onClick = { onRole("guru") },
+                        modifier = Modifier.weight(1f).height(58.dp),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (role == "guru") Color(0xFFFF9B22) else Color(0xFFFFE3B8),
+                            contentColor = if (role == "guru") Color.White else Navy
+                        )
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text("👩‍🏫  Login Guru", fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                            Text("Akses biometrik", fontSize = 10.sp)
+                        }
+                    }
                 }
                 if (role == "siswa") {
                     OutlinedTextField(userId, onUserId, label = { Text("User ID dari guru") }, singleLine = true, modifier = Modifier.fillMaxWidth())
