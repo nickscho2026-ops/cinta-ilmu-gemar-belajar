@@ -447,7 +447,11 @@ private fun TeacherScreen(
 
     Box(Modifier.fillMaxSize()) {
     LazyColumn(state = dashboardListState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { TeacherHeroCard(submissions.size, teacherMaterials.size, teacherQuestions.size) }
+        item {
+            val dashboardStudentCount = submissions.mapNotNull { it["siswaUid"]?.toString() }.distinct().size
+            val dashboardAverage = if (submissions.isEmpty()) 0 else submissions.map { (it["nilai"] as? Number)?.toInt() ?: 0 }.average().toInt()
+            TeacherHeroCard(submissions.size, teacherMaterials.size, teacherQuestions.size, dashboardStudentCount, dashboardAverage)
+        }
         item {
             SectionCard("✨ Menu utama guru") {
                 Text("Pilih kegiatan yang ingin dilakukan.", color = Color.Gray, fontSize = 12.sp)
@@ -891,31 +895,50 @@ private fun TeacherScreen(
 }
 
 @Composable
-private fun TeacherHeroCard(submissions: Int, materials: Int, tasks: Int) {
-    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF126FE0)), shape = RoundedCornerShape(28.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun TeacherHeroCard(submissions: Int, materials: Int, tasks: Int, students: Int, average: Int) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF0878F9)),
+        shape = RoundedCornerShape(30.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(17.dp),
+            verticalArrangement = Arrangement.spacedBy(13.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(shape = RoundedCornerShape(50), color = Color.White) {
-                    Text("👨🏻‍🏫", modifier = Modifier.padding(11.dp), fontSize = 32.sp)
+                    Text("👨🏻‍🏫", modifier = Modifier.padding(10.dp), fontSize = 34.sp)
                 }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Halo, Bapak/Ibu Guru! 👋", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-                    Text("Dashboard Guru • Kelas 2 SD", color = Color(0xFFE6F2FF), fontSize = 12.sp)
+                Spacer(Modifier.width(11.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Bapak/Ibu Guru", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Guru Kelas 2 SD", color = Color(0xFFE8F3FF), fontSize = 12.sp)
+                    Text("Selamat datang kembali! 👋", color = Color(0xFFE8F3FF), fontSize = 11.sp)
                 }
-                Text("🌟", fontSize = 26.sp)
+                Surface(color = Color(0xFFFFD95A), shape = RoundedCornerShape(15.dp)) {
+                    Text("⚙️", modifier = Modifier.padding(9.dp), fontSize = 20.sp)
+                }
             }
-            Text("Bersama kita bantu anak-anak tumbuh menjadi hebat!", color = Color.White, fontSize = 13.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TeacherMiniStat("📚", materials.toString(), "Materi", Modifier.weight(1f))
-                TeacherMiniStat("🧩", tasks.toString(), "Tugas", Modifier.weight(1f))
-                TeacherMiniStat("📝", submissions.toString(), "Jawaban", Modifier.weight(1f))
+            Surface(color = Color(0xFFEAF4FF), shape = RoundedCornerShape(22.dp)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("📊 Dashboard Guru", color = Navy, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        TeacherMiniStat("📘", materials.toString(), "Materi", Modifier.weight(1f), Color(0xFFDCEEFF))
+                        TeacherMiniStat("✅", tasks.toString(), "Tugas", Modifier.weight(1f), Color(0xFFDDF6E8))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        TeacherMiniStat("👩‍🎓", students.toString(), "Siswa", Modifier.weight(1f), Color(0xFFEAE3FF))
+                        TeacherMiniStat("📊", "$average%", "Nilai", Modifier.weight(1f), Color(0xFFFFEFCF))
+                    }
+                }
             }
-            Surface(color = Color(0xFF0D5FC6), shape = RoundedCornerShape(14.dp)) {
-                Text("✨ Pantau tugas • Periksa hasil • Dampingi belajar", modifier = Modifier.fillMaxWidth().padding(10.dp),
+            Surface(color = Color(0xFF075FC7), shape = RoundedCornerShape(16.dp)) {
+                Text(
+                    "✨ Pantau tugas  •  Periksa hasil  •  Dampingi belajar",
+                    modifier = Modifier.fillMaxWidth().padding(11.dp),
                     color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
             }
         }
     }
@@ -935,12 +958,12 @@ private fun TeacherMenuTile(icon: String, label: String, tint: Color, modifier: 
 }
 
 @Composable
-private fun TeacherMiniStat(icon: String, value: String, label: String, modifier: Modifier = Modifier) {
-    Surface(modifier = modifier, color = Color(0xFFEAF4FF), shape = RoundedCornerShape(15.dp)) {
-        Column(Modifier.padding(vertical = 9.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(icon, fontSize = 17.sp)
-            Text(value, color = Navy, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-            Text(label, color = Navy, fontSize = 10.sp)
+private fun TeacherMiniStat(icon: String, value: String, label: String, modifier: Modifier = Modifier, tint: Color = Color(0xFFEAF4FF)) {
+    Surface(modifier = modifier, color = tint, shape = RoundedCornerShape(17.dp)) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 11.dp, horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(icon, fontSize = 22.sp)
+            Text(value, color = Navy, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+            Text(label, color = Navy, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
