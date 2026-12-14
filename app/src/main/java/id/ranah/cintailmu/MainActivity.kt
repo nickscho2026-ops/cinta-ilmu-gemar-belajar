@@ -1192,32 +1192,53 @@ private fun StudentBottomPage(tab: String, name: String, stars: Int, completed: 
 }
 @Composable
 private fun StudentWelcomeCard(name: String, stars: Int, completed: Int) {
-    Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF1479E8)), shape = RoundedCornerShape(28.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)) {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF0878F9)),
+        shape = RoundedCornerShape(30.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 7.dp)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(17.dp),
+            verticalArrangement = Arrangement.spacedBy(13.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = RoundedCornerShape(50), color = Color.White) {
-                    Text("👧🏻", modifier = Modifier.padding(11.dp), fontSize = 32.sp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("🌈 CINTA ILMU", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Halo, $name! 👋", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("Siap jadi anak hebat hari ini?", color = Color(0xFFEAF4FF), fontSize = 13.sp)
+                    Surface(color = Color(0xFFFFD95A), shape = RoundedCornerShape(50)) {
+                        Text("KELAS 2 SD", modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            color = Color(0xFF17345B), fontSize = 11.sp, fontWeight = FontWeight.Black)
+                    }
                 }
-                Spacer(Modifier.width(11.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Halo, $name! 👋", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
-                    Text("Siswa Hebat • Kelas 2A", color = Color(0xFFE7F2FF), fontSize = 12.sp)
-                }
-                Surface(color = Color(0xFFFFF1BD), shape = RoundedCornerShape(18.dp)) {
-                    Text("⭐ $stars", modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp), color = Navy, fontWeight = FontWeight.ExtraBold)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("👧🏻", fontSize = 54.sp)
+                    Surface(color = Color(0xFFFFF1BD), shape = RoundedCornerShape(18.dp)) {
+                        Text("⭐ $stars", modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                            color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                    }
                 }
             }
-            Surface(color = Color(0xFFEAF4FF), shape = RoundedCornerShape(20.dp)) {
+            Surface(color = Color(0xFFEAF4FF), shape = RoundedCornerShape(22.dp)) {
                 Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Progres Belajar", color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                        Text("🚀 Progres Belajar", color = Navy, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                         Text("${(completed.coerceAtMost(10) * 10)}%", color = Blue, fontWeight = FontWeight.ExtraBold)
                     }
-                    LinearProgressIndicator(progress = { (completed.coerceAtMost(10) / 10f) },
-                        modifier = Modifier.fillMaxWidth().height(11.dp), color = Color(0xFF20C65A), trackColor = Color.White)
-                    Text("$completed dari 10 tugas selesai • Semangat terus! 🌈", color = Navy, fontSize = 11.sp)
+                    LinearProgressIndicator(
+                        progress = { completed.coerceAtMost(10) / 10f },
+                        modifier = Modifier.fillMaxWidth().height(12.dp),
+                        color = Color(0xFF20C65A), trackColor = Color.White
+                    )
+                    Text("$completed dari 10 tugas selesai • Terus semangat! ✨",
+                        color = Navy, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                 }
+            }
+            Surface(color = Color(0xFF075FC7), shape = RoundedCornerShape(18.dp)) {
+                Text("✨ Belajar • Bermain • Raih Prestasi • Kamu Pasti Bisa! ✨",
+                    modifier = Modifier.fillMaxWidth().padding(11.dp),
+                    color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
     }
