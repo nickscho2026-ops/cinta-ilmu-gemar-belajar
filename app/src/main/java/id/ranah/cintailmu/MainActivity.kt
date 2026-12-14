@@ -373,13 +373,13 @@ private fun TeacherScreen(
             SectionCard("✨ Menu utama guru") {
                 Text("Pilih kegiatan yang ingin dilakukan.", color = Color.Gray, fontSize = 12.sp)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    TeacherMenuTile("👩‍🎓", "Kelola\\nSiswa", Color(0xFFDDF1FF), Modifier.weight(1f)) {
+                    TeacherMenuTile("👩‍🎓", "Kelola\nSiswa", Color(0xFFDDF1FF), Modifier.weight(1f)) {
                         dashboardScope.launch { dashboardListState.animateScrollToItem(4) }
                     }
-                    TeacherMenuTile("☁️", "Upload\\nMateri", Color(0xFFDDF7E8), Modifier.weight(1f)) {
+                    TeacherMenuTile("☁️", "Upload\nMateri", Color(0xFFDDF7E8), Modifier.weight(1f)) {
                         dashboardScope.launch { dashboardListState.animateScrollToItem(5) }
                     }
-                    TeacherMenuTile("📝", "Buat\\nTugas", Color(0xFFFFEFCF), Modifier.weight(1f)) {
+                    TeacherMenuTile("📝", "Buat\nTugas", Color(0xFFFFEFCF), Modifier.weight(1f)) {
                         dashboardScope.launch { dashboardListState.animateScrollToItem(6) }
                     }
                 }
@@ -387,10 +387,10 @@ private fun TeacherScreen(
                     TeacherMenuTile("📊", "Laporan", Color(0xFFEAE3FF), Modifier.weight(1f)) {
                         dashboardScope.launch { dashboardListState.animateScrollToItem(10) }
                     }
-                    TeacherMenuTile("📚", "Daftar\\nMateri", Color(0xFFFFE2E9), Modifier.weight(1f)) {
+                    TeacherMenuTile("📚", "Daftar\nMateri", Color(0xFFFFE2E9), Modifier.weight(1f)) {
                         dashboardScope.launch { dashboardListState.animateScrollToItem(7) }
                     }
-                    TeacherMenuTile("🧩", "Daftar\\nSoal", Color(0xFFE1F5F5), Modifier.weight(1f)) {
+                    TeacherMenuTile("🧩", "Daftar\nSoal", Color(0xFFE1F5F5), Modifier.weight(1f)) {
                         dashboardScope.launch { dashboardListState.animateScrollToItem(8) }
                     }
                 }
