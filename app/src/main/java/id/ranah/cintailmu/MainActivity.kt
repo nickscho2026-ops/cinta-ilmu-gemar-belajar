@@ -25,6 +25,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -364,6 +365,7 @@ private fun TeacherScreen(
         }
     }
 
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(state = dashboardListState, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { TeacherHeroCard(submissions.size, teacherMaterials.size, teacherQuestions.size) }
         item {
@@ -730,8 +732,45 @@ private fun TeacherScreen(
                 }
             }
         }
-        if (status.isNotBlank()) item { Text(status, color = Blue, fontSize = 13.sp) }
         item { OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Keluar") } }
+    }
+    LaunchedEffect(status) {
+        if (status.isNotBlank()) {
+            delay(4000)
+            status = ""
+        }
+    }
+    if (status.isNotBlank()) {
+        val isError = status.contains("gagal", ignoreCase = true) ||
+            status.contains("tidak dapat", ignoreCase = true) ||
+            status.contains("harus", ignoreCase = true) ||
+            status.contains("tidak ditemukan", ignoreCase = true)
+        Surface(
+            modifier = Modifier.align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .clickable { status = "" },
+            shape = RoundedCornerShape(18.dp),
+            color = if (isError) Color(0xFFFFE7E7) else Color(0xFFE4F8EC),
+            shadowElevation = 10.dp
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(if (isError) "⚠️" else "✅", fontSize = 22.sp)
+                Text(
+                    status,
+                    color = if (isError) Color(0xFF9B2525) else Color(0xFF176B43),
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 14.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                Text("✕", color = if (isError) Color(0xFF9B2525) else Color(0xFF176B43))
+            }
+        }
+    }
     }
 }
 
