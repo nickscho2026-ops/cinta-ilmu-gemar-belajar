@@ -42,6 +42,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.storage.FirebaseStorage
 import com.google.firebase.functions.FirebaseFunctions
+import com.google.firebase.functions.FirebaseFunctionsException
 import java.security.MessageDigest
 import java.util.UUID
 
@@ -865,6 +866,13 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
         submissionHistory.mapNotNull { it["soalId"]?.toString() }.toSet()
     }
 
+    LaunchedEffect(status) {
+        if (status.isNotBlank()) {
+            delay(4500)
+            status = ""
+        }
+    }
+
     LaunchedEffect(uid) {
         db.collection("pengumpulan").whereEqualTo("siswaUid", uid).addSnapshotListener { snap, _ ->
             val rows = snap?.documents.orEmpty()
@@ -999,7 +1007,23 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
                                     status = "Jawaban berhasil diperiksa! Nilai dan bintangmu sudah tersimpan. ⭐"
                                 }
                                 .addOnFailureListener { error ->
-                                    status = "Gagal mengirim/memeriksa jawaban: ${error.localizedMessage}"
+                                    val functionsError = error as? FirebaseFunctionsException
+                                    val detail = when (functionsError?.code) {
+                                        FirebaseFunctionsException.Code.NOT_FOUND ->
+                                            "Layanan pemeriksa jawaban belum aktif atau data soal belum ditemukan. Guru perlu memeriksa soal dan mengaktifkan Cloud Function."
+                                        FirebaseFunctionsException.Code.FAILED_PRECONDITION ->
+                                            "Kunci jawaban belum tersedia. Minta guru buka Muat/Edit, lalu simpan kembali soal."
+                                        FirebaseFunctionsException.Code.ALREADY_EXISTS ->
+                                            "Tugas ini sudah pernah kamu kumpulkan."
+                                        FirebaseFunctionsException.Code.PERMISSION_DENIED ->
+                                            "Akun siswa belum memiliki izin. Minta guru memeriksa profil siswa di Firebase."
+                                        FirebaseFunctionsException.Code.UNAUTHENTICATED ->
+                                            "Sesi login berakhir. Keluar lalu masuk kembali."
+                                        else ->
+                                            error.localizedMessage ?: "Terjadi gangguan. Coba lagi."
+                                    }
+                                    status = if (functionsError?.code == FirebaseFunctionsException.Code.ALREADY_EXISTS)
+                                        detail else "Gagal mengirim jawaban: $detail"
                                 }
                         }
                     }, modifier = Modifier.fillMaxWidth()) {
@@ -1008,11 +1032,42 @@ private fun StudentScreen(db: FirebaseFirestore, storage: FirebaseStorage, funct
                 }
             }
         }
-        if (status.isNotBlank()) item { Text(status, color = Blue, fontSize = 13.sp) }
         item { OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Keluar") } }
     }
        } else {
           StudentBottomPage(studentTab, studentName, earnedStars, completedTasks, submissionHistory, onLogout)
+       }
+       if (status.isNotBlank()) {
+           val isError = status.contains("gagal", ignoreCase = true) ||
+               status.contains("belum", ignoreCase = true) ||
+               status.contains("tidak", ignoreCase = true) ||
+               status.contains("pilih", ignoreCase = true) ||
+               status.contains("periksa", ignoreCase = true)
+           Surface(
+               modifier = Modifier.align(Alignment.TopCenter)
+                   .fillMaxWidth()
+                   .padding(horizontal = 14.dp, vertical = 10.dp)
+                   .clickable { status = "" },
+               shape = RoundedCornerShape(18.dp),
+               color = if (isError) Color(0xFFFFE7E7) else Color(0xFFE4F8EC),
+               shadowElevation = 12.dp
+           ) {
+               Row(
+                   Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                   verticalAlignment = Alignment.CenterVertically,
+                   horizontalArrangement = Arrangement.spacedBy(10.dp)
+               ) {
+                   Text(if (isError) "⚠️" else "🎉", fontSize = 22.sp)
+                   Text(
+                       status,
+                       color = if (isError) Color(0xFF9B2525) else Color(0xFF176B43),
+                       fontWeight = FontWeight.SemiBold,
+                       fontSize = 14.sp,
+                       modifier = Modifier.weight(1f)
+                   )
+                   Text("✕", color = if (isError) Color(0xFF9B2525) else Color(0xFF176B43))
+               }
+           }
        }
       }
       Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 8.dp, vertical = 7.dp),
